@@ -48,7 +48,7 @@ function providers(cfg) {
 
 // Envia e-mail se configurado/habilitado. Nunca lanca (não quebra o fluxo principal).
 // Tenta cada provedor em ordem; se um falhar, cai para o próximo (fallback).
-export async function sendMail({ to, cc, subject, html, replyTo }) {
+export async function sendMail({ to, cc, subject, html, replyTo, attachments }) {
   try {
     const cfg = await getMailConfig().catch(() => ({}));
     const list = providers(cfg);
@@ -64,6 +64,7 @@ export async function sendMail({ to, cc, subject, html, replyTo }) {
         };
         if (replyTo) msg.replyTo = replyTo;
         if (cc) msg.cc = cc;
+        if (attachments && attachments.length) msg.attachments = attachments;
         await transporter(p).sendMail(msg);
         return { sent: true, via: p.label };
       } catch (e) { lastErr = e; /* tenta o próximo provedor */ }

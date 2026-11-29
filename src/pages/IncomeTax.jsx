@@ -1,377 +1,155 @@
-import { useMemo, useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Transaction, Account, Category, Investment, Debt } from '../api/entities.js';
-import { Card, Button, Select, Input, Badge, Spinner } from '../components/ui';
-import { formatCurrency } from '../lib/utils.js';
-import { DEFAULT_TAX, calcAnual, calcMensal, calcRendaVariavel } from '../lib/tax.js';
-import { Landmark, FileText, Calculator, CalendarClock, ClipboardList, Wallet, TrendingUp, Printer, Settings2, CheckCircle2, ArrowUpRight, LineChart, Paperclip, Layers, Home, Layers3, HeartPulse, BarChart3, PieChart, Briefcase, Gift, Award, MoreHorizontal, Info } from 'lucide-react';
-import { Panel, Donut, DeltaChip } from '../components/kit.jsx';
-import { TaxOfficialHeader } from '../components/incometax/TaxOfficialHeader.jsx';
-import { TaxSummaryBar } from '../components/incometax/TaxSummaryBar.jsx';
-import { TaxStepper } from '../components/incometax/TaxStepper.jsx';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { LayoutDashboard, Layers, BarChart3, CalendarClock, LineChart, FileText, FolderOpen, Settings2, Upload, Check, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Modal } from '../components/ui';
+import { Notification } from '../api/entities.js';
+import { useIrData } from '../components/incometax/ir/useIrData.js';
+import { useDocImporter } from '../components/incometax/ir/useDocImporter.js';
+import { Overview } from '../components/incometax/ir/Overview.jsx';
+import { Organizer } from '../components/incometax/ir/Organizer.jsx';
+import { Estimate } from '../components/incometax/ir/Estimate.jsx';
+import { CarneLeao } from '../components/incometax/ir/CarneLeao.jsx';
+import { VariableIncome } from '../components/incometax/ir/VariableIncome.jsx';
+import { Report } from '../components/incometax/ir/Report.jsx';
+import { DocCenter } from '../components/incometax/ir/DocCenter.jsx';
+import { DocReview } from '../components/incometax/ir/DocReview.jsx';
+import { Skeleton, moneyC, pct, brDate } from '../components/incometax/ir/ui.jsx';
+import { IrpfHeroArt, DarfArt, MarketArt, ReportArt, FolderArt } from '../components/incometax/ir/IrArt.jsx';
+import { SUPPORTED_YEARS, rulesFor } from '../lib/irpf/rules.js';
 
-const LS_KEY = 'monvy_tax_v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } };
-const save = (o) => { try { localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch { /* ignore */ } };
-
-const DEDUCTIBLE = { saude: /saude|médico|medico|hospital|farmacia|farmácia|plano de saude|odonto|dentista/i, educacao: /educa|escola|faculdade|curso|mensalidade|universidade/i, previdencia: /previd|inss|pgbl/i };
-
-const TABS = [
-  { id: 'org', label: 'Organizador', icon: Layers, hint: 'Visão geral do ano' },
-  { id: 'anual', label: 'Estimativa anual', icon: BarChart3, hint: 'Rendimentos e deduções' },
-  { id: 'mensal', label: 'Carnê-Leão', icon: CalendarClock, hint: 'Autônomos (mensal)' },
-  { id: 'rv', label: 'Renda variável', icon: LineChart, hint: 'Ações, FIIs, cripto' },
-  { id: 'rel', label: 'Relatório', icon: FileText, hint: 'Para o contador' },
+const STEPS = [
+  { id: 'org', n: 1, label: 'Organizador', hint: 'Visão geral do ano', icon: Layers, step: ['rendimentos', 'bens', 'dividas', 'deducoes'] },
+  { id: 'est', n: 2, label: 'Estimativa anual', hint: 'Rendimentos e deduções', icon: BarChart3 },
+  { id: 'cl', n: 3, label: 'Carnê-Leão', hint: 'Autônomos (mensal)', icon: CalendarClock },
+  { id: 'rv', n: 4, label: 'Renda variável', hint: 'Ações, FIIs, cripto', icon: LineChart },
+  { id: 'rel', n: 5, label: 'Relatório', hint: 'Para o contador', icon: FileText },
 ];
-
-const PALETTE = ['#34d399', '#a855f7', '#38bdf8', '#f472b6', '#fbbf24', '#2dd4bf', '#fb7185'];
-const srcIcon = (k) => /sal[aá]rio|pro.?labore/i.test(k) ? Briefcase : /b[oô]nus|prêmio|premio|plr/i.test(k) ? Award : /benef|vale|aux/i.test(k) ? Gift : /invest|dividend|juros|rend/i.test(k) ? TrendingUp : MoreHorizontal;
-
-function Stat({ label, value, color = '', icon: Icon }) {
-  return (
-    <div className="rounded-2xl ring-1 ring-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 h-full">
-      <p className="text-xs text-muted flex items-center gap-1">{Icon && <Icon className="w-3 h-3" />}{label}</p>
-      <p className={`font-display text-xl font-bold ${color}`}>{value}</p>
-    </div>
-  );
-}
-function Field({ label, value, onChange, prefix = 'R$', hint }) {
-  return (
-    <div>
-      <label className="text-sm font-medium">{label}</label>
-      <div className="relative mt-1">
-        {prefix && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">{prefix}</span>}
-        <Input type="number" step="0.01" value={value} onChange={(e) => onChange(e.target.value)} className={prefix ? 'pl-9' : ''} />
-      </div>
-      {hint && <p className="text-[11px] text-muted mt-0.5">{hint}</p>}
-    </div>
-  );
-}
+const HERO = {
+  geral: { eyebrow: 'Imposto de Renda — exercício {ex} (ano-calendário {y})', title: ['Exercício ', '{ex}', ' — ano-calendário ', '{y}'], sub: 'Organize seus rendimentos, deduções e documentos, estime o imposto e gere seu relatório com segurança.', Art: IrpfHeroArt },
+  org: { eyebrow: 'Imposto de Renda — exercício {ex} (ano-calendário {y})', title: ['Organizador da ', 'Declaração'], sub: 'Consolide rendimentos, despesas dedutíveis, bens, dívidas e dependentes para preparar a declaração.', Art: IrpfHeroArt },
+  est: { eyebrow: 'Declaração de ajuste anual — estimativa', title: ['Estimativa anual do Imposto de Renda ', '{y}'], sub: 'Simule seu imposto, compare os modelos de declaração e descubra a opção mais vantajosa com base nas suas rendas e deduções.', Art: IrpfHeroArt },
+  cl: { eyebrow: 'Declaração de ajuste anual — estimativa', title: ['Carnê-Leão ', '{y}'], sub: 'Controle mensal, apuração do IR e dados para o DARF (código 0190).', Art: DarfArt },
+  rv: { eyebrow: 'Renda variável — apuração mensal', title: ['Apuração mensal de ', 'renda variável'], sub: 'Consolide suas operações, veja o imposto devido, aproveite isenções e acompanhe os prejuízos a compensar por tipo de ativo.', Art: MarketArt },
+  rel: { eyebrow: 'Declaração de ajuste anual — exercício {ex}', title: ['Relatório consolidado ', '{y}'], sub: 'Relatório para o contador · resumo completo da sua declaração, com comprovantes e documentos organizados.', Art: ReportArt },
+  docs: { eyebrow: 'Imposto de Renda — exercício {ex}', title: ['Central de ', 'Documentos Fiscais'], sub: 'Informes, recibos, notas de corretagem e DARFs em um só lugar — com leitura local, revisão e criptografia.', Art: FolderArt },
+};
 
 export default function IncomeTax() {
-  const saved = load();
-  const [tab, setTab] = useState('org');
-  const [year, setYear] = useState(saved.year || new Date().getFullYear() - 1);
-  const [cfg, setCfg] = useState({ ...DEFAULT_TAX, ...(saved.cfg || {}) });
-  const [showCfg, setShowCfg] = useState(false);
-  const [anual, setAnual] = useState(saved.anual || { tributavel: '', inss: '', dependentes: 0, saude: '', educacao: '', previdencia: '', pensao: '', outras: '' });
-  const [mensal, setMensal] = useState(saved.mensal || { rendimento: '', inss: '', dependentes: 0, despesas: '' });
-  const [rv, setRv] = useState(saved.rv || { acoesVendas: '', acoesGanho: '', acoesPrejuizo: '', daytradeGanho: '', daytradePrejuizo: '', fiiGanho: '', fiiPrejuizo: '', criptoVendas: '', criptoGanho: '' });
+  const [params, setParams] = useSearchParams();
+  const nowY = new Date().getFullYear();
+  const yearParam = Number(params.get('ano'));
+  const year = yearParam || (SUPPORTED_YEARS.includes(nowY) ? nowY : SUPPORTED_YEARS.at(-1));
+  const tab = params.get('aba') || 'geral';
+  const [section, setSection] = useState(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const ir = useIrData(year);
+  const importer = useDocImporter(ir);
+  const go = (t, sec) => { setParams((p) => { const n = new URLSearchParams(p); n.set('aba', t); n.set('ano', String(year)); return n; }); setSection(sec || null); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const setYear = (y) => setParams((p) => { const n = new URLSearchParams(p); n.set('ano', String(y)); return n; });
+  useEffect(() => { document.title = `Imposto de Renda ${year} · Monvy`; }, [year]);
+  // alerta de DARF do Carnê-Leão vencendo em até 7 dias (uma notificação por competência)
+  useEffect(() => {
+    if (ir.loading || ir.pdata?.alerts?.darf === false || !ir.carne) return;
+    const today = new Date(); const lim = new Date(today.getTime() + 7 * 864e5).toISOString().slice(0, 10); const t = today.toISOString().slice(0, 10);
+    const due = ir.carne.filter((m) => m.r.available && m.r.escolhido.devido > 0 && m.paid <= 0 && m.mon?.status !== 'paga' && m.r.darf.vencimento >= t && m.r.darf.vencimento <= lim);
+    (async () => { for (const m of due) { try { const ref = `irdarf:${m.mk}`; const ex = await Notification.list({ ref }); if (!ex?.length) await Notification.create({ kind: 'warning', title: `DARF do Carnê-Leão vence em ${m.r.darf.vencimento.split('-').reverse().join('/')}`, text: `Competência ${m.mk}: ${moneyC(m.r.escolhido.devido)} (código 0190).`, path: '/imposto-de-renda?aba=cl', ref }); } catch { /* opcional */ } } })();
+  }, [ir.loading, ir.carne, ir.pdata?.alerts?.darf]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: transactions = [], isLoading } = useQuery({ queryKey: ['transactions'], queryFn: () => Transaction.list() });
-  const { data: accounts = [] } = useQuery({ queryKey: ['accounts'], queryFn: () => Account.list() });
-  const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => Category.list() });
-  const { data: investments = [] } = useQuery({ queryKey: ['investments'], queryFn: () => Investment.list() });
-  const { data: debts = [] } = useQuery({ queryKey: ['debts'], queryFn: () => Debt.list() });
-  const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
-
-  useEffect(() => { save({ year, cfg, anual, mensal, rv }); }, [year, cfg, anual, mensal, rv]);
-
-  const years = useMemo(() => {
-    const cy = new Date().getFullYear();
-    return [cy, cy - 1, cy - 2, cy - 3];
-  }, []);
-
-  // Consolidacao do ano
-  const org = useMemo(() => {
-    const yTx = transactions.filter((t) => String(t.date).slice(0, 4) === String(year));
-    const rendimentos = yTx.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
-    const rendPorCat = {};
-    for (const t of yTx.filter((t) => t.type === 'income')) { const k = catMap[t.category_id]?.name || 'Outros rendimentos'; rendPorCat[k] = (rendPorCat[k] || 0) + Number(t.amount || 0); }
-    const ded = { saude: 0, educacao: 0, previdencia: 0, outras: 0 };
-    const dedTx = [];
-    for (const t of yTx.filter((t) => t.type === 'expense')) {
-      const cat = catMap[t.category_id];
-      const marked = cat && cat.ir_deductible; // marcacao manual na categoria tem prioridade
-      if (marked && ded[marked] != null) { ded[marked] += Number(t.amount || 0); dedTx.push({ ...t, bucket: marked }); continue; }
-      if (marked) continue; // categoria explicitamente marcada como algo fora dos buckets
-      const name = (cat?.name || '') + ' ' + (t.description || '');
-      for (const k of Object.keys(DEDUCTIBLE)) if (DEDUCTIBLE[k].test(name)) { ded[k] += Number(t.amount || 0); dedTx.push({ ...t, bucket: k }); break; }
-    }
-    const comComprovante = dedTx.filter((t) => t.receipt_url).length;
-    // ano anterior — só para a variação por fonte (nunca inventa: sem dado, sem variação)
-    const pTx = transactions.filter((t) => t.type === 'income' && String(t.date).slice(0, 4) === String(year - 1));
-    const rendPrev = pTx.reduce((s, t) => s + Number(t.amount || 0), 0);
-    const rendPorCatPrev = {};
-    for (const t of pTx) { const k = catMap[t.category_id]?.name || 'Outros rendimentos'; rendPorCatPrev[k] = (rendPorCatPrev[k] || 0) + Number(t.amount || 0); }
-    const bens = accounts.reduce((s, a) => s + Number(a.current_balance || 0), 0) + investments.reduce((s, i) => s + Number(i.current_value || i.invested_amount || 0), 0);
-    const dividas = debts.reduce((s, d) => { const rest = Number(d.installment_amount || 0) * Math.max(0, Number(d.installments || 0) - Number(d.paid_installments || 0)); return s + (rest || Number(d.total_amount || 0)); }, 0);
-    return { rendimentos, rendPorCat, rendPrev, rendPorCatPrev, ded, dedTx, comComprovante, bens, dividas, contas: accounts, investimentos: investments, nDebts: debts.length };
-  }, [transactions, accounts, investments, debts, catMap, year]);
-
-  const rAnual = useMemo(() => calcAnual(anual, cfg), [anual, cfg]);
-  const rMensal = useMemo(() => calcMensal(mensal, cfg), [mensal, cfg]);
-  const rRv = useMemo(() => calcRendaVariavel(rv, cfg), [rv, cfg]);
-
-  const usarDados = () => setAnual((a) => ({ ...a, tributavel: org.rendimentos.toFixed(2), saude: org.ded.saude.toFixed(2), educacao: org.ded.educacao.toFixed(2), previdencia: org.ded.previdencia.toFixed(2), outras: org.ded.outras.toFixed(2) }));
-  const setCfgTabela = (key, i, field, val) => setCfg((c) => ({ ...c, [key]: c[key].map((f, j) => j === i ? { ...f, [field]: Number(val) } : f) }));
-
-  // Indica, por secao, se ha dado real preenchido — usado so pra marcar o
-  // "check" na barra de etapas, nunca inventa progresso.
-  const anualFilled = Number(anual.tributavel) > 0;
-  const stepFilled = useMemo(() => ({
-    org: org.rendimentos > 0 || org.dedTx.length > 0,
-    anual: anualFilled,
-    mensal: Number(mensal.rendimento) > 0,
-    rv: [rv.acoesVendas, rv.acoesGanho, rv.daytradeGanho, rv.fiiGanho, rv.criptoVendas, rv.criptoGanho].some((v) => Number(v) > 0),
-    rel: org.rendimentos > 0 || org.bens > 0,
-  }), [org, anualFilled, mensal.rendimento, rv]);
-
-  if (isLoading) return <div className="flex justify-center py-24"><Spinner className="w-8 h-8 text-emerald-500" /></div>;
+  const years = Array.from(new Set([nowY, nowY - 1, nowY - 2, ...SUPPORTED_YEARS])).sort((a, b) => b - a);
+  const H = HERO[tab] || HERO.geral;
+  const fill = (s) => String(s).replace('{y}', year).replace('{ex}', year + 1);
+  const stepDone = {
+    org: ['rendimentos', 'bens', 'dividas', 'deducoes'].every((k) => { const s = ir.steps?.find((x) => x.key === k); return !s || !s.counts || s.done; }) && (ir.incomes?.length || 0) > 0,
+    est: !!ir.anual?.available && (ir.tributaveis || 0) > 0,
+    cl: (ir.carne || []).some((m) => m.info.rend > 0) && (ir.carne || []).filter((m) => m.info.rend > 0).every((m) => ['revisada', 'paga', 'calculada'].includes(m.mon?.status)),
+    rv: (ir.ops || []).length > 0 && !(ir.rv?.alerts || []).length,
+    rel: !!ir.pdata?.lastSentAt || (ir.progress || 0) === 100,
+  };
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <TaxOfficialHeader year={year} years={years} onYear={setYear} onToggleCfg={() => setShowCfg((v) => !v)} dataComplete={anualFilled} />
-
-      <TaxSummaryBar org={org} rAnual={rAnual} anualFilled={anualFilled} />
-
-      {showCfg && (
-        <Card>
-          <h3 className="font-semibold mb-3 flex items-center gap-2"><Settings2 className="w-4 h-4 text-emerald-500" /> Configuração fiscal (editavel)</h3>
-          <div className="grid md:grid-cols-2 gap-4">
-            {['anual', 'mensal'].map((key) => (
-              <div key={key}>
-                <p className="text-sm font-medium mb-2">Tabela {key === 'anual' ? 'anual (ajuste)' : 'mensal (carne-leao)'}</p>
-                <div className="space-y-1.5">
-                  {cfg[key].map((f, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-xs">
-                      <span className="text-muted w-6">{i + 1}</span>
-                      <Input type="number" value={isFinite(f.até) ? f.até : ''} placeholder="acima" onChange={(e) => setCfgTabela(key, i, 'até', e.target.value || Infinity)} className="text-xs" />
-                      <Input type="number" value={f.aliq} onChange={(e) => setCfgTabela(key, i, 'aliq', e.target.value)} className="text-xs w-16" />
-                      <span className="text-muted">%</span>
-                      <Input type="number" value={f.ded} onChange={(e) => setCfgTabela(key, i, 'ded', e.target.value)} className="text-xs" />
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[10px] text-muted mt-1">colunas: até · aliquota % · parcela a deduzir</p>
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-            <Field label="Ded. dependente/ano" prefix="R$" value={cfg.deducaoDependenteAnual} onChange={(v) => setCfg((c) => ({ ...c, deducaoDependenteAnual: Number(v) }))} />
-            <Field label="Ded. dependente/mês" prefix="R$" value={cfg.deducaoDependenteMensal} onChange={(v) => setCfg((c) => ({ ...c, deducaoDependenteMensal: Number(v) }))} />
-            <Field label="Teto educacao/ano" prefix="R$" value={cfg.tetoEducacaoAnual} onChange={(v) => setCfg((c) => ({ ...c, tetoEducacaoAnual: Number(v) }))} />
-            <Field label="Teto desc. simplificado" prefix="R$" value={cfg.descontoSimplificadoAnualTeto} onChange={(v) => setCfg((c) => ({ ...c, descontoSimplificadoAnualTeto: Number(v) }))} />
-          </div>
-          <Button variant="outline" className="mt-3" onClick={() => setCfg({ ...DEFAULT_TAX })}>Restaurar padrão</Button>
-        </Card>
-      )}
-
-      <TaxStepper steps={TABS} active={tab} onChange={setTab} filled={stepFilled} />
-
-      {tab === 'org' && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {[
-              { l: 'Rendimentos tributáveis', v: org.rendimentos, icon: Wallet, c: '#34d399', ring: 'ring-emerald-400/40', chip: org.rendPrev > 0 ? <DeltaChip v={((org.rendimentos - org.rendPrev) / org.rendPrev) * 100} /> : null },
-              { l: 'Bens e direitos', v: org.bens, icon: Home, c: '#22d3ee', ring: 'ring-cyan-400/40', chip: <span className="text-[11px] px-2 py-0.5 rounded-full ring-1 ring-[hsl(var(--border))]">{org.contas.length + org.investimentos.length} itens</span> },
-              { l: 'Dívidas e ônus', v: org.dividas, icon: Layers3, c: '#fb7185', ring: 'ring-rose-400/40', chip: <span className="text-[11px] px-2 py-0.5 rounded-full ring-1 ring-[hsl(var(--border))]">{org.nDebts} itens</span> },
-              { l: 'Desp. dedutíveis', v: org.ded.saude + org.ded.educacao + org.ded.previdencia + org.ded.outras, icon: HeartPulse, c: '#c084fc', ring: 'ring-violet-400/40', chip: <span className="text-[11px] px-2 py-0.5 rounded-full ring-1 ring-[hsl(var(--border))]">{org.dedTx.length} itens</span> },
-            ].map((k) => (
-              <div key={k.l} className={`relative overflow-hidden rounded-2xl ring-1 ${k.ring} bg-[hsl(var(--card))] p-4`} style={{ backgroundImage: `linear-gradient(135deg,${k.c}26,transparent 70%)` }}>
-                <svg className="absolute right-0 bottom-0 w-1/2 h-12 pointer-events-none opacity-50" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden><path d="M0 40 C30 34 50 16 100 6 L100 40 Z" fill={k.c} fillOpacity=".18" /></svg>
-                <div className="relative flex items-start justify-between gap-2"><span className="flex items-center gap-2 text-sm font-semibold"><span className="w-9 h-9 rounded-xl grid place-items-center" style={{ background: `${k.c}26`, color: k.c }}><k.icon className="w-5 h-5" /></span>{k.l}</span>{k.chip}</div>
-                <p className="relative font-display text-2xl font-bold mt-3" style={{ color: k.l === 'Bens e direitos' ? undefined : k.c }}>{formatCurrency(k.v)}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <Panel className="xl:col-span-8" tone="emerald" title={`Rendimentos por fonte — ${year}`} subtitle="Composição dos seus rendimentos tributáveis no ano." icon={BarChart3} iconClass="text-emerald-400" action={<span className="text-[11px] font-bold px-2.5 py-1 rounded-full ring-1 ring-sky-400/40 bg-sky-500/10 text-sky-600 dark:text-sky-300">{Object.keys(org.rendPorCat).length} fonte(s)</span>}>
-              {Object.keys(org.rendPorCat).length === 0 ? <p className="text-sm text-muted">Sem rendimentos lançados em {year}.</p> : (
-                <>
-                  <div className="overflow-x-auto"><table className="w-full text-sm min-w-[560px]">
-                    <thead><tr className="text-xs text-muted text-left border-b border-[hsl(var(--border))]"><th className="py-2 font-medium">Fonte de rendimento</th><th className="py-2 font-medium text-right">Valor (R$)</th><th className="py-2 font-medium pl-6">Participação</th><th className="py-2 font-medium text-right">Variação (vs. {year - 1})</th></tr></thead>
-                    <tbody>{Object.entries(org.rendPorCat).sort((a, b) => b[1] - a[1]).map(([k, v], i) => {
-                      const share = org.rendimentos ? (v / org.rendimentos) * 100 : 0; const prev = org.rendPorCatPrev[k]; const Ic = srcIcon(k);
-                      return (
-                        <tr key={k} className="border-b border-[hsl(var(--border))] last:border-0">
-                          <td className="py-2.5"><span className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-lg grid place-items-center" style={{ background: `${PALETTE[i % PALETTE.length]}26`, color: PALETTE[i % PALETTE.length] }}><Ic className="w-4 h-4" /></span>{k}</span></td>
-                          <td className="py-2.5 text-right font-semibold">{formatCurrency(v)}</td>
-                          <td className="py-2.5 pl-6"><span className="flex items-center gap-2"><span className="w-12 text-xs">{share.toFixed(1).replace('.', ',')}%</span><span className="flex-1 h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden min-w-[90px]"><span className="block h-full rounded-full" style={{ width: `${share}%`, background: PALETTE[i % PALETTE.length], boxShadow: `0 0 8px ${PALETTE[i % PALETTE.length]}88` }} /></span></span></td>
-                          <td className="py-2.5 text-right">{prev > 0 ? <DeltaChip v={((v - prev) / prev) * 100} /> : <span className="text-xs text-muted">{org.rendPrev > 0 ? 'nova fonte' : 'sem dado'}</span>}</td>
-                        </tr>);
-                    })}</tbody>
-                  </table></div>
-                  <div className="mt-3 rounded-2xl ring-1 ring-emerald-400/50 bg-emerald-500/10 px-4 py-3 flex items-center justify-between"><span className="font-semibold flex items-center gap-1.5">Total de rendimentos tributáveis <Info className="w-3.5 h-3.5 text-muted" title="Soma das receitas lançadas no ano" /></span><b className="font-display text-xl text-emerald-600 dark:text-emerald-300">{formatCurrency(org.rendimentos)}</b></div>
-                </>
-              )}
-            </Panel>
-            <Panel className="xl:col-span-4" tone="emerald" title="Composição dos rendimentos" subtitle={`Participação de cada fonte no total (${formatCurrency(org.rendimentos)}).`} icon={PieChart} iconClass="text-emerald-400">
-              {(() => { const d = Object.entries(org.rendPorCat).sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({ name: k, value: v, color: PALETTE[i % PALETTE.length] })); return (
-                <div className="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row items-center gap-5">
-                  <Donut size={190} thickness={0.22} data={d} center={<><b className="font-display text-base">{formatCurrency(org.rendimentos)}</b><span className="text-xs text-muted">Total</span></>} />
-                  <div className="flex-1 w-full space-y-2">{d.length === 0 ? <p className="text-sm text-muted">Sem dados.</p> : d.map((x) => <p key={x.name} className="flex items-center gap-2 text-sm"><i className="w-3 h-3 rounded-full" style={{ background: x.color }} /><span className="flex-1 truncate">{x.name}</span><b>{org.rendimentos ? ((x.value / org.rendimentos) * 100).toFixed(1).replace('.', ',') : 0}%</b></p>)}</div>
-                </div>); })()}
-            </Panel>
-          </div>
-
-          <Panel tone="violet" title="Despesas dedutíveis identificadas" icon={HeartPulse} iconClass="text-violet-400">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-              {[['Saúde', org.ded.saude], ['Educação', org.ded.educacao], ['Previdência', org.ded.previdencia], ['Outras', org.ded.outras]].map(([k, v]) => (
-                <div key={k} className="rounded-xl ring-1 ring-[hsl(var(--border))] bg-black/[.03] dark:bg-white/[.03] py-3"><p className="text-xs text-muted">{k}</p><p className="font-semibold">{formatCurrency(v)}</p></div>
-              ))}
+      {/* banner */}
+      <section className="relative overflow-hidden rounded-3xl ring-1 ring-cyan-400/40 shadow-[0_0_40px_-14px_rgba(34,211,238,.55)] bg-[hsl(var(--card))]" style={{ backgroundImage: 'radial-gradient(70% 140% at 0% 0%,rgba(14,165,233,.22),transparent),radial-gradient(60% 140% at 100% 100%,rgba(168,85,247,.24),transparent)' }}>
+        <svg className="absolute inset-x-0 bottom-0 w-full h-24 pointer-events-none opacity-40" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden><path d="M0 50 C100 10 200 60 400 12" stroke="#22d3ee" strokeWidth="1.5" fill="none" /><path d="M0 58 C120 30 240 70 400 26" stroke="#a855f7" strokeWidth="1.2" fill="none" /></svg>
+        <div className="relative px-5 sm:px-7 py-5 flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] tracking-[0.2em] uppercase text-cyan-600 dark:text-cyan-300 font-bold">{fill(H.eyebrow)}</p>
+            <h1 className="font-display text-2xl sm:text-[2.3rem] font-extrabold leading-tight mt-1">{H.title.map((t, i) => <span key={i} className={i % 2 ? (i === 1 ? 'text-cyan-500 dark:text-cyan-300' : 'text-fuchsia-500 dark:text-fuchsia-400') : ''}>{fill(t)}</span>)}</h1>
+            <p className="text-sm text-muted mt-1.5 max-w-3xl">{H.sub}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Ano-calendário" className="h-10 rounded-xl bg-[hsl(var(--card))] ring-1 ring-[hsl(var(--border))] px-3 text-sm font-semibold">{years.map((y) => <option key={y} value={y}>Ano {y}{rulesFor(y) ? '' : ' (sem regras oficiais)'}</option>)}</select>
+              <button onClick={() => setRulesOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-semibold ring-1 ring-cyan-400/50 bg-cyan-500/10 hover:bg-cyan-500/20"><Settings2 className="w-4 h-4" /> Tabela e regras</button>
+              <button onClick={() => go('docs')} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 shadow-[0_0_20px_rgba(139,92,246,.45)]"><Upload className="w-4 h-4" /> Importar documentos</button>
             </div>
-            <p className="text-xs text-muted mt-3">Marque a dedutibilidade em <b>Categorias</b> (campo "Dedutível no IR") para precisão total; sem marcação, o Monvy estima por palavra-chave. Confira os comprovantes antes de declarar.</p>
-          </Panel>
-          {org.dedTx.length > 0 && (
-            <Card>
-              <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                <h3 className="font-semibold flex items-center gap-2"><Paperclip className="w-4 h-4 text-sky-500" /> Comprovantes das despesas dedutiveis</h3>
-                <Badge color={org.comComprovante === org.dedTx.length ? 'emerald' : 'amber'}>{org.comComprovante}/{org.dedTx.length} anexados</Badge>
-              </div>
-              <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden mb-3"><div className="h-full rounded-full transition-all bg-sky-500" style={{ width: `${org.dedTx.length ? Math.round(org.comComprovante / org.dedTx.length * 100) : 0}%` }} /></div>
-              <div className="divide-y divide-[hsl(var(--border))] max-h-72 overflow-y-auto">
-                {org.dedTx.sort((a, b) => (a.receipt_url ? 1 : 0) - (b.receipt_url ? 1 : 0)).map((t) => (
-                  <div key={t.id} className="flex items-center gap-2 py-2 text-sm">
-                    <span className="flex-1 min-w-0 truncate">{t.description || catMap[t.category_id]?.name || 'Despesa'} <span className="text-muted text-xs">· {new Date(String(t.date).slice(0, 10) + 'T00:00').toLocaleDateString('pt-BR')}</span></span>
-                    <span className="font-medium shrink-0">{formatCurrency(t.amount)}</span>
-                    {t.receipt_url
-                      ? <button onClick={() => window.open(t.receipt_url, '_blank')} className="shrink-0 inline-flex items-center gap-1 text-xs text-sky-500 hover:underline"><Paperclip className="w-3 h-3" /> ver</button>
-                      : <Badge color="amber">sem comprovante</Badge>}
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-muted mt-2">Anexe fotos/PDFs de notas e recibos ao editar cada lançamento. A Receita pode pedi-los na malha fina.</p>
-            </Card>
-          )}
+          </div>
+          <H.Art className="hidden lg:block w-[22rem] h-36 shrink-0 -my-2" />
         </div>
+        <p className="relative mx-5 sm:mx-7 mb-4 text-[11px] text-muted flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-cyan-400" /> Ferramenta de organização e estimativa — não substitui o programa oficial da Receita Federal nem a orientação de um contador.</p>
+      </section>
+
+      {/* navegação */}
+      <nav className="flex items-stretch overflow-x-auto rounded-2xl ring-1 ring-[hsl(var(--border))] bg-[hsl(var(--card))] p-1.5 gap-1" aria-label="Áreas do Imposto de Renda">
+        <NavBtn on={tab === 'geral'} onClick={() => go('geral')} icon={LayoutDashboard} label="Visão geral" hint="Painel fiscal" />
+        {STEPS.map((s) => <NavBtn key={s.id} on={tab === s.id} onClick={() => go(s.id)} icon={s.icon} label={s.label} hint={s.hint} n={s.n} done={stepDone[s.id]} />)}
+        <NavBtn on={tab === 'docs'} onClick={() => go('docs')} icon={FolderOpen} label="Documentos" hint={`${ir.docs?.length || 0} arquivo(s)`} badge={ir.docPend?.length || 0} />
+      </nav>
+
+      {ir.loading ? <div className="grid gap-3 grid-cols-2 xl:grid-cols-5">{Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="h-24" />)}<Skeleton className="col-span-2 xl:col-span-5 h-72" /></div> : (
+        <>
+          {tab === 'geral' && <Overview ir={ir} go={go} importer={importer} />}
+          {tab === 'org' && <Organizer ir={ir} section={section} />}
+          {tab === 'est' && <Estimate ir={ir} />}
+          {tab === 'cl' && <CarneLeao ir={ir} importer={importer} />}
+          {tab === 'rv' && <VariableIncome ir={ir} importer={importer} />}
+          {tab === 'rel' && <Report ir={ir} go={go} importer={importer} />}
+          {tab === 'docs' && <DocCenter ir={ir} importer={importer} />}
+        </>
       )}
 
-      {tab === 'anual' && (
-        <div className="space-y-4">
-          <Card>
-            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-              <h3 className="font-semibold">Dados do ano</h3>
-              <Button size="sm" variant="outline" onClick={usarDados}><ClipboardList className="w-4 h-4" /> Preencher com meus dados de {year}</Button>
+      {importer.review && <DocReview key={importer.review.rid} item={importer.review} ir={ir} importer={importer} onClose={(k) => { if (k !== 'keep') importer.nextReview(); }} />}
+
+      <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title={`Regras tributárias — ano-calendário ${year}`} maxWidth="max-w-2xl">
+        {!ir.rules ? <p className="text-sm text-muted">Não há regras conferidas em fonte oficial para {year}. O Monvy não apresenta cálculos definitivos para este ano.</p> : (
+          <div className="space-y-4 text-sm">
+            <p className="text-xs text-muted">Versão <b>{ir.rules.versao}</b> · {ir.rules.base} · conferidas em {brDate(ir.rules.atualizadoEm)} · <a href={ir.rules.fonte} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-1">Receita Federal <ExternalLink className="w-3 h-3" /></a></p>
+            <RulesTable title={`Tabela anual (exercício ${ir.rules.exercicio})`} rows={ir.rules.anual} />
+            {ir.rules.mensal.map((t) => <RulesTable key={t.desde} title={`Tabela mensal ${t.desde} a ${t.ate} (${t.lei})`} rows={t.faixas} extra={`Desconto simplificado mensal: ${moneyC(t.descontoSimplificado)}`} />)}
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <p>Dedução por dependente (ano): <b>{moneyC(ir.rules.dependenteAnual)}</b></p><p>Dedução por dependente (mês): <b>{moneyC(ir.rules.dependenteMensal)}</b></p>
+              <p>Limite de educação por pessoa: <b>{moneyC(ir.rules.tetoEducacaoPorPessoa)}</b></p><p>Desconto simplificado: <b>{ir.rules.simplificado.pct}% até {moneyC(ir.rules.simplificado.teto)}</b></p>
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <Field label="Rendimentos tributaveis" value={anual.tributavel} onChange={(v) => setAnual((a) => ({ ...a, tributavel: v }))} />
-              <Field label="INSS / prev. oficial" value={anual.inss} onChange={(v) => setAnual((a) => ({ ...a, inss: v }))} />
-              <Field label="Dependentes" prefix="" value={anual.dependentes} onChange={(v) => setAnual((a) => ({ ...a, dependentes: v }))} hint={`R$ ${cfg.deducaoDependenteAnual.toFixed(2)}/dependente`} />
-              <Field label="Saúde" value={anual.saude} onChange={(v) => setAnual((a) => ({ ...a, saude: v }))} hint="sem limite" />
-              <Field label="Educação" value={anual.educacao} onChange={(v) => setAnual((a) => ({ ...a, educacao: v }))} hint={`teto R$ ${cfg.tetoEducacaoAnual.toFixed(2)}/pessoa`} />
-              <Field label="Previdência privada (PGBL)" value={anual.previdencia} onChange={(v) => setAnual((a) => ({ ...a, previdencia: v }))} />
-              <Field label="Pensao alimenticia" value={anual.pensao} onChange={(v) => setAnual((a) => ({ ...a, pensao: v }))} />
-              <Field label="Outras deduções" value={anual.outras} onChange={(v) => setAnual((a) => ({ ...a, outras: v }))} />
-            </div>
-          </Card>
-          <div className="grid md:grid-cols-2 gap-3">
-            {[['simplificado', 'Simplificado', rAnual.simplificado], ['completo', 'Completo (por deduções)', rAnual.completo]].map(([id, label, r]) => (
-              <Card key={id} className={rAnual.melhor === id ? 'ring-2 ring-emerald-500' : ''}>
-                <div className="flex items-center justify-between mb-2"><h3 className="font-semibold">{label}</h3>{rAnual.melhor === id && <Badge color="emerald"><CheckCircle2 className="w-3 h-3" /> Melhor</Badge>}</div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between text-muted"><span>{id === 'simplificado' ? 'Desconto (20%)' : 'Total deduções'}</span><span>{formatCurrency(id === 'simplificado' ? r.desconto : r.deduções)}</span></div>
-                  <div className="flex justify-between"><span>Base de calculo</span><span className="font-medium">{formatCurrency(r.base)}</span></div>
-                  <div className="flex justify-between text-muted"><span>Aliquota da faixa</span><span>{r.aliq}%</span></div>
-                  <div className="flex justify-between text-base pt-1 border-t border-[hsl(var(--border))] mt-1"><span className="font-semibold">Imposto devido</span><span className="font-bold text-rose-500">{formatCurrency(r.imposto)}</span></div>
-                </div>
-              </Card>
-            ))}
+            {ir.rules.reducaoAnual && <p className="text-xs text-muted">Redução anual ({ir.rules.reducaoAnual.lei}): zera o imposto até {moneyC(ir.rules.reducaoAnual.zeraAte)} de rendimentos tributáveis e reduz linearmente até {moneyC(ir.rules.reducaoAnual.faixaAte)}. Redução mensal: até {moneyC(ir.rules.reducaoMensal.zeraAte)} / {moneyC(ir.rules.reducaoMensal.faixaAte)}.</p>}
+            <p className="text-xs text-muted">Renda variável: {ir.rules.rv.fonte}</p>
+            <p className="text-xs text-muted">As regras são versionadas e não editáveis: cálculos de anos anteriores continuam reproduzíveis mesmo após mudanças na lei.</p>
           </div>
-          <Card className="bg-emerald-500/5 border-emerald-500/30">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><p className="text-xs text-muted">Melhor opção: <span className="font-semibold text-emerald-500">{rAnual.melhor}</span></p><p className="font-display text-2xl font-bold text-rose-500">{formatCurrency(rAnual.imposto)}</p><p className="text-xs text-muted">imposto devido no ano</p></div>
-              <div className="text-right"><p className="text-xs text-muted">Aliquota efetiva</p><p className="font-display text-xl font-bold">{rAnual.aliquotaEfetiva.toFixed(2)}%</p><p className="text-xs text-emerald-500">economia vs. outra opção: {formatCurrency(rAnual.economia)}</p></div>
-            </div>
-          </Card>
+        )}
+        <div className="mt-5 pt-4 border-t border-[hsl(var(--border))] text-sm">
+          <p className="font-semibold mb-2">Alertas na Central de Notificações</p>
+          {[['docs', 'Documento processado ou com erro'], ['darf', 'DARF do Carnê-Leão perto do vencimento']].map(([k, l]) => <label key={k} className="flex items-center gap-2 py-1"><input type="checkbox" checked={ir.pdata?.alerts?.[k] !== false} onChange={(e) => ir.saveProfile({ alerts: { ...(ir.pdata?.alerts || {}), [k]: e.target.checked } })} /> {l}</label>)}
         </div>
-      )}
-
-      {tab === 'mensal' && (
-        <div className="space-y-4">
-          <Card>
-            <h3 className="font-semibold mb-1">Carnê-Leão — apuracao mensal</h3>
-            <p className="text-xs text-muted mb-3">Para quem recebe de pessoa fisica ou como autonomo. Recolhimento obrigatório até o último dia útil do mês seguinte (DARF codigo 0190).</p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <Field label="Rendimento do mês" value={mensal.rendimento} onChange={(v) => setMensal((m) => ({ ...m, rendimento: v }))} />
-              <Field label="INSS recolhido" value={mensal.inss} onChange={(v) => setMensal((m) => ({ ...m, inss: v }))} />
-              <Field label="Dependentes" prefix="" value={mensal.dependentes} onChange={(v) => setMensal((m) => ({ ...m, dependentes: v }))} hint={`R$ ${cfg.deducaoDependenteMensal.toFixed(2)}/dep.`} />
-              <Field label="Despesas livro-caixa" value={mensal.despesas} onChange={(v) => setMensal((m) => ({ ...m, despesas: v }))} hint="só autonomos" />
-            </div>
-          </Card>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Stat label="Base de calculo" value={formatCurrency(rMensal.base)} />
-            <Stat label="Aliquota da faixa" value={`${rMensal.aliq}%`} />
-            <Stat label="IR do mês (DARF)" value={formatCurrency(rMensal.imposto)} color="text-rose-500" />
-            <Stat label="Aliquota efetiva" value={`${rMensal.aliquotaEfetiva.toFixed(2)}%`} />
-          </div>
-        </div>
-      )}
-
-      {tab === 'rv' && (
-        <div className="space-y-4">
-          <Card>
-            <h3 className="font-semibold mb-1">Renda variavel — apuracao mensal</h3>
-            <p className="text-xs text-muted mb-3">Informe os resultados do mês por tipo. DARF codigo 6015, até o último dia útil do mês seguinte. Prejuizos acumulados podem compensar ganhos do mêsmo tipo.</p>
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-[hsl(var(--border))] p-3 space-y-3">
-                <p className="text-sm font-semibold flex items-center gap-2"><LineChart className="w-4 h-4 text-emerald-500" /> Acoes (mercado a vista)</p>
-                <Field label="Total de vendas no mês" value={rv.acoesVendas} onChange={(v) => setRv((s) => ({ ...s, acoesVendas: v }))} hint={`isento se <= R$ ${cfg.rv.tetoAcoesMensal.toLocaleString('pt-BR')}`} />
-                <Field label="Ganho liquido" value={rv.acoesGanho} onChange={(v) => setRv((s) => ({ ...s, acoesGanho: v }))} />
-                <Field label="Prejuizo acumulado a compensar" value={rv.acoesPrejuizo} onChange={(v) => setRv((s) => ({ ...s, acoesPrejuizo: v }))} />
-              </div>
-              <div className="rounded-xl border border-[hsl(var(--border))] p-3 space-y-3">
-                <p className="text-sm font-semibold flex items-center gap-2"><TrendingUp className="w-4 h-4 text-rose-500" /> Day-trade ({cfg.rv.aliqDaytrade}%)</p>
-                <Field label="Ganho liquido" value={rv.daytradeGanho} onChange={(v) => setRv((s) => ({ ...s, daytradeGanho: v }))} />
-                <Field label="Prejuizo acumulado a compensar" value={rv.daytradePrejuizo} onChange={(v) => setRv((s) => ({ ...s, daytradePrejuizo: v }))} />
-              </div>
-              <div className="rounded-xl border border-[hsl(var(--border))] p-3 space-y-3">
-                <p className="text-sm font-semibold flex items-center gap-2"><Wallet className="w-4 h-4 text-indigo-500" /> Fundos imobiliarios ({cfg.rv.aliqFII}%)</p>
-                <Field label="Ganho liquido" value={rv.fiiGanho} onChange={(v) => setRv((s) => ({ ...s, fiiGanho: v }))} />
-                <Field label="Prejuizo acumulado a compensar" value={rv.fiiPrejuizo} onChange={(v) => setRv((s) => ({ ...s, fiiPrejuizo: v }))} />
-              </div>
-              <div className="rounded-xl border border-[hsl(var(--border))] p-3 space-y-3">
-                <p className="text-sm font-semibold flex items-center gap-2"><ArrowUpRight className="w-4 h-4 text-amber-500" /> Criptoativos</p>
-                <Field label="Total de vendas no mês" value={rv.criptoVendas} onChange={(v) => setRv((s) => ({ ...s, criptoVendas: v }))} hint={`isento se <= R$ ${cfg.rv.tetoCriptoMensal.toLocaleString('pt-BR')}`} />
-                <Field label="Ganho liquido" value={rv.criptoGanho} onChange={(v) => setRv((s) => ({ ...s, criptoGanho: v }))} />
-              </div>
-            </div>
-          </Card>
-          <Card>
-            <h3 className="font-semibold mb-3">Imposto por tipo</h3>
-            <div className="divide-y divide-[hsl(var(--border))]">
-              {rRv.itens.map((it) => (
-                <div key={it.chave} className="flex items-center gap-3 py-2.5 text-sm">
-                  <span className="flex-1">{it.label} <span className="text-muted">· {it.aliq}%</span></span>
-                  {it.isento ? <Badge color="emerald">isento</Badge> : <span className="text-muted">base {formatCurrency(it.base)}</span>}
-                  <span className="font-semibold text-rose-500 w-28 text-right">{formatCurrency(it.imposto)}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card className="bg-emerald-500/5 border-emerald-500/30">
-            <div className="flex items-center justify-between"><div><p className="text-xs text-muted">DARF do mês (codigo 6015)</p><p className="font-display text-2xl font-bold text-rose-500">{formatCurrency(rRv.total)}</p></div><Badge color={rRv.total > 0 ? 'rose' : 'emerald'}>{rRv.total > 0 ? 'ha imposto a recolher' : 'nada a recolher'}</Badge></div>
-          </Card>
-        </div>
-      )}
-
-      {tab === 'rel' && (
-        <div className="space-y-4">
-          <Card className="flex items-center justify-between flex-wrap gap-3">
-            <div><h3 className="font-semibold">Relatório consolidado {year}</h3><p className="text-xs text-muted">Rendimentos, bens e dividas para levar ao contador.</p></div>
-            <Button onClick={() => window.print()}><Printer className="w-4 h-4" /> Imprimir / Salvar PDF</Button>
-          </Card>
-          <Card id="tax-print">
-            <h2 className="font-display text-xl font-bold mb-1">Resumo para o Imposto de Renda — {year}</h2>
-            <p className="text-xs text-muted mb-4">Gerado pelo Monvy · valores conforme lançamentos do período</p>
-            <div className="grid grid-cols-3 gap-3 mb-4">
-              <Stat label="Rendimentos" value={formatCurrency(org.rendimentos)} color="text-emerald-500" />
-              <Stat label="Bens e direitos" value={formatCurrency(org.bens)} />
-              <Stat label="Dívidas" value={formatCurrency(org.dividas)} color="text-rose-500" />
-            </div>
-            <h4 className="font-semibold mt-4 mb-1">Rendimentos por fonte</h4>
-            <div className="divide-y divide-[hsl(var(--border))]">{Object.entries(org.rendPorCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => (<div key={k} className="flex justify-between py-1.5 text-sm"><span>{k}</span><span className="font-medium">{formatCurrency(v)}</span></div>))}</div>
-            <h4 className="font-semibold mt-4 mb-1">Contas e investimentos (bens)</h4>
-            <div className="divide-y divide-[hsl(var(--border))]">
-              {org.contas.map((a) => (<div key={a.id} className="flex justify-between py-1.5 text-sm"><span>{a.name}</span><span className="font-medium">{formatCurrency(a.current_balance || 0)}</span></div>))}
-              {org.investimentos.map((i) => (<div key={i.id} className="flex justify-between py-1.5 text-sm"><span>{i.name} (investimento)</span><span className="font-medium">{formatCurrency(i.current_value || i.invested_amount || 0)}</span></div>))}
-            </div>
-            <h4 className="font-semibold mt-4 mb-1">Despesas dedutiveis</h4>
-            <div className="divide-y divide-[hsl(var(--border))]">{[['Saúde', org.ded.saude], ['Educação', org.ded.educacao], ['Previdência', org.ded.previdencia], ['Outras', org.ded.outras]].map(([k, v]) => (<div key={k} className="flex justify-between py-1.5 text-sm"><span>{k}</span><span className="font-medium">{formatCurrency(v)}</span></div>))}</div>
-          </Card>
-        </div>
-      )}
+      </Modal>
     </div>
+  );
+}
+
+function RulesTable({ title, rows, extra }) {
+  return (
+    <div><p className="font-semibold mb-1">{title}</p>
+      <table className="w-full text-xs"><thead><tr className="text-muted"><th className="text-left py-1">Base de cálculo até</th><th className="text-right">Alíquota</th><th className="text-right">Parcela a deduzir</th></tr></thead>
+        <tbody>{rows.map((f, i) => <tr key={i} className="border-t border-[hsl(var(--border))]"><td className="py-1">{Number.isFinite(f.ate) ? moneyC(f.ate) : 'Acima'}</td><td className="text-right">{f.aliq ? pct(f.aliq, 1) : 'Isento'}</td><td className="text-right">{moneyC(f.ded)}</td></tr>)}</tbody></table>
+      {extra && <p className="text-[11px] text-muted mt-1">{extra}</p>}
+    </div>
+  );
+}
+
+function NavBtn({ on, onClick, icon: Icon, label, hint, n, done, badge }) {
+  return (
+    <button onClick={onClick} aria-current={on ? 'page' : undefined}
+      className={`relative flex-1 min-w-[150px] flex items-center gap-2.5 px-3 py-2.5 text-left rounded-xl transition ${on ? 'bg-sky-500/15 ring-1 ring-sky-400/60 shadow-[0_0_20px_-4px_rgba(56,189,248,.55)]' : 'hover:bg-black/[.03] dark:hover:bg-white/[.04]'}`}>
+      {n ? <span className={`w-7 h-7 rounded-full grid place-items-center text-xs font-bold shrink-0 ${on ? 'bg-sky-500 text-white' : done ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-black/5 dark:bg-white/10 text-muted'}`}>{done && !on ? <Check className="w-3.5 h-3.5" /> : n}</span> : null}
+      <Icon className={`w-5 h-5 shrink-0 ${n ? 'hidden min-[1800px]:block' : ''} ${on ? 'text-sky-400' : 'text-muted'}`} />
+      <span className="min-w-0"><span className={`block text-sm font-semibold leading-tight truncate ${on ? 'text-sky-700 dark:text-sky-200' : ''}`}>{label}</span><span className="block text-[11px] text-muted leading-tight truncate">{hint}</span></span>
+      {badge > 0 && <span className="absolute top-1 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold grid place-items-center">{badge}</span>}
+    </button>
   );
 }

@@ -11,6 +11,9 @@
 // "indisponivel" (amount 0, available:false).
 
 import { DEFAULT_TAX, calcMensal } from './tax.js';
+import { monthlyTableFor } from './irpf/rules.js';
+import { calcCarneLeao } from './irpf/engine.js';
+import { toCents } from './irpf/money.js';
 import {
   getInssTabela, CONSUMO_BUCKETS, IOF_INFO, STATUS, SOURCE, IRRF_INFO,
 } from './taxRates.js';
@@ -54,7 +57,13 @@ export function calcInss(bruto, ano = 2025) {
 // IRRF mensal — reusa o motor existente (src/lib/tax.js).
 // base = bruto - INSS - dependentes*deducao - outras deducoes.
 // ---------------------------------------------------------------------------
-export function calcIrrf({ bruto, inss, dependentes = 0, deducoes = 0 }, cfg = DEFAULT_TAX) {
+export function calcIrrf({ bruto, inss, dependentes = 0, deducoes = 0, competencia }, cfg = DEFAULT_TAX) {
+  // Com a competência, usa a tabela oficial versionada (inclui a redução da Lei 15.270/2025 a partir de 2026)
+  if (competencia && monthlyTableFor(competencia)) {
+    const T = monthlyTableFor(competencia);
+    const r = calcCarneLeao({ rendimentos: toCents(bruto), previdenciaOficial: toCents(inss), dependentes, pensao: toCents(deducoes) }, competencia);
+    return { valor: r.escolhido.devido / 100, base: r.escolhido.base / 100, aliquota: r.escolhido.aliq, aliquotaEfetiva: round2(r.aliqEfetiva), fonte: `Tabela mensal oficial (${T.lei}${T.reducao ? ' + redução da Lei 15.270/2025' : ''}) — Receita Federal` };
+  }
   const r = calcMensal({ rendimento: bruto, inss, dependentes, despesas: deducoes }, cfg);
   return {
     valor: round2(r.imposto),
@@ -156,7 +165,7 @@ export function buildTaxRecords(entrada = {}) {
     const inssParaIrrf = (entrada.inssConfirmado != null && entrada.inssConfirmado !== '')
       ? n(entrada.inssConfirmado) : calcInss(bruto, ano).valor;
     const confirmado = entrada.irrfConfirmado != null && entrada.irrfConfirmado !== '';
-    const irrfCalc = calcIrrf({ bruto, inss: inssParaIrrf, dependentes: entrada.dependentes, deducoes: entrada.deducoes });
+    const irrfCalc = calcIrrf({ bruto, inss: inssParaIrrf, dependentes: entrada.dependentes, deducoes: entrada.deducoes, competencia: ref });
     const valor = confirmado ? round2(n(entrada.irrfConfirmado)) : irrfCalc.valor;
     records.push({
       id: `irrf-${ref}`, key: 'irrf', name: 'IRRF', amount: valor, referenceMonth: ref,

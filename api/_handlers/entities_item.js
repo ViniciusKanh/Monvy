@@ -1,6 +1,6 @@
 import { db, ensureSchema } from '../_lib/db.js';
 import { getAuth, sendJson, readBody } from '../_lib/auth.js';
-import { getRow, updateRow, deleteRow } from '../_lib/entities.js';
+import { getRow, updateRow, deleteRow, auditTax } from '../_lib/entities.js';
 import { recalcAllAccounts } from '../_lib/hooks.js';
 
 export default async function handler(req, res) {
@@ -22,6 +22,7 @@ export default async function handler(req, res) {
       const row = await updateRow(entity, owner, id, body);
       if (!row) return sendJson(res, 404, { error: 'Nao encontrado' });
       if (entity === 'Transaction' || entity === 'Account') await recalcAllAccounts(owner);
+      await auditTax(entity, owner, 'update', row);
       return sendJson(res, 200, row);
     }
 
@@ -39,7 +40,9 @@ export default async function handler(req, res) {
           });
         }
       }
+      const before = entity.startsWith('Ir') ? await getRow(entity, owner, id) : null;
       const ok = await deleteRow(entity, owner, id);
+      if (ok) await auditTax(entity, owner, 'delete', before ? { id, title: before.title || before.description || before.payer_name || before.asset } : { id });
       if (!ok) return sendJson(res, 404, { error: 'Nao encontrado' });
       if (entity === 'Transaction' || entity === 'Account') await recalcAllAccounts(owner);
       return sendJson(res, 200, { ok: true });

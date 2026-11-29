@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Transaction, CreditCardInvoice, Subscription, CreditCard, Category } from '../api/entities.js';
+import { Transaction, CreditCardInvoice, Subscription, CreditCard, Category , Ir } from '../api/entities.js';
+import { ultimoDiaUtil, nextMonth } from '../lib/irpf/engine.js';
 import { formatCurrency, monthKey, MONTHS_PT } from '../lib/utils.js';
 import { useHolidayMap } from '../lib/holidays.js';
 import { HeroTitle, Panel } from '../components/kit.jsx';
@@ -39,6 +40,9 @@ export default function FinancialCalendar() {
   const { data: subs = [] } = useQuery({ queryKey: ['subscriptions'], queryFn: () => Subscription.list() });
   const { data: cards = [] } = useQuery({ queryKey: ['cards'], queryFn: () => CreditCard.list() });
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => Category.list() });
+  // vencimentos fiscais do módulo de Imposto de Renda (DARF do Carnê-Leão e outros registrados)
+  const { data: irPays = [] } = useQuery({ queryKey: ['ir', 'pay-all'], queryFn: () => Ir.Payment.list() });
+  const { data: irMonthly = [] } = useQuery({ queryKey: ['ir', 'monthly-all'], queryFn: () => Ir.Monthly.list() });
   const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
   const cardMap = useMemo(() => Object.fromEntries(cards.map((c) => [c.id, c])), [cards]);
   const pay = useMutation({ mutationFn: ({ id, done }) => Transaction.update(id, { status: done ? 'completed' : 'pending' }), onSuccess: (_, v) => { qc.invalidateQueries({ queryKey: ['transactions'] }); qc.invalidateQueries({ queryKey: ['accounts'] }); toast.success(v.done ? 'Pagamento marcado como feito' : 'Marcado como pendente'); } });
@@ -62,9 +66,11 @@ export default function FinancialCalendar() {
       if (inv.due_date && String(inv.due_date).slice(0, 7) === key && (inv.status === 'open' || inv.status === 'overdue' || inv.status === 'closed')) push(String(inv.due_date).slice(0, 10), { kind: 'due', label: `Fatura ${cname}`, sub: `Vencimento da fatura`, amount: Number(inv.total_amount || 0) });
       if (inv.closing_date && String(inv.closing_date).slice(0, 7) === key) push(String(inv.closing_date).slice(0, 10), { kind: 'closing', label: `Fechamento ${cname}`, sub: 'Fechamento da fatura', amount: Number(inv.total_amount || 0) });
     }
+    for (const p of irPays) if (p.due_date && String(p.due_date).slice(0, 7) === key && p.status !== 'pago') push(String(p.due_date).slice(0, 10), { kind: 'due', label: `DARF ${p.code || ''} ${p.competence || ''}`.trim(), sub: 'Imposto de Renda', amount: Number(p.amount || 0) });
+    for (const mo of irMonthly) { if (mo.kind !== 'carne_leao' || !(Number(mo.tax_due) > 0) || mo.status === 'paga' || mo.status === 'nao_aplicavel') continue; const due = ultimoDiaUtil(nextMonth(mo.competence)); if (due.slice(0, 7) === key && !irPays.some((p) => p.kind === 'carne_leao' && p.competence === mo.competence)) push(due, { kind: 'due', label: `DARF Carnê-Leão ${mo.competence}`, sub: 'Imposto de Renda (0190)', amount: Number(mo.tax_due) }); }
     for (const s of subs) { if (s.is_active === false) continue; push(`${key}-${pad(Math.min(Math.max(1, Number(s.renewal_day) || 1), dim))}`, { kind: 'sub', label: `Assinatura ${s.name}`, sub: 'Assinatura mensal', amount: Number(s.amount || 0) }); }
     return map;
-  }, [transactions, invoices, subs, catMap, cardMap]);
+  }, [transactions, invoices, subs, catMap, cardMap, irPays, irMonthly]);
 
   const eventsByDay = useMemo(() => eventsFor(mk), [eventsFor, mk]);
   const match = (e) => filter === 'all' || (filter === 'invoice' ? e.kind === 'due' || e.kind === 'closing' : e.kind === filter);

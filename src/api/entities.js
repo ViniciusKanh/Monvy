@@ -41,6 +41,7 @@ export const TaxLedger = makeEntity('TaxLedger');
 export const FiscalNote = makeEntity('FiscalNote');
 export const UsageEvent = makeEntity('UsageEvent');
 export const Payslip = makeEntity('Payslip');
+export const Ir = Object.fromEntries(['IrYear', 'IrDocument', 'IrIncome', 'IrDeduction', 'IrDependent', 'IrAsset', 'IrLiability', 'IrMonthly', 'IrIncomeEntry', 'IrCashbook', 'IrMarketOp', 'IrPayment', 'IrAuditLog'].map((n) => [n.slice(2), makeEntity(n)]));
 
 export const Auth = {
   login: (email, password, code) => api.post('/api/auth/login', { email, password, code }),
@@ -101,6 +102,8 @@ export const Ai = {
   parseInforme: (pdfBase64, apiKey, year) => api.post('/api/ai/parse-informe', { pdfBase64, apiKey, year }),
   parseDanfe: (pdfBase64, apiKey, mimeType) => api.post('/api/ai/parse-danfe', { pdfBase64, apiKey, mimeType }),
   nfceSefaz: (url, apiKey) => api.post('/api/ai/nfce-sefaz', { url, apiKey }),
+  taxExtract: (payload) => api.post('/api/ai/tax-extract', payload),
+  taxSend: (payload) => api.post('/api/ai/tax-send', payload),
   parsePayslip: (fileBase64, apiKey, mimeType) => api.post('/api/ai/parse-payslip', { fileBase64, apiKey, mimeType }),
 };
 

@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/db.js';
 import { getAuth, sendJson, readBody } from '../_lib/auth.js';
-import { listRows, createRow, bulkCreate } from '../_lib/entities.js';
+import { listRows, createRow, bulkCreate, auditTax } from '../_lib/entities.js';
 import { recalcAllAccounts } from '../_lib/hooks.js';
 
 export default async function handler(req, res) {
@@ -29,6 +29,7 @@ export default async function handler(req, res) {
         result = await createRow(entity, owner, body);
       }
       if (entity === 'Transaction' || entity === 'Account') await recalcAllAccounts(owner);
+      for (const r of (Array.isArray(result) ? result : [result])) await auditTax(entity, owner, 'create', r);
       return sendJson(res, 201, result);
     }
 

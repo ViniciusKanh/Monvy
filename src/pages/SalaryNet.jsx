@@ -6,6 +6,8 @@ import { PayslipBank } from '../components/payslips/PayslipBank.jsx';
 import { PayslipArt } from '../components/art/PageArt.jsx';
 import { formatCurrency, monthLabel } from '../lib/utils.js';
 import { DEFAULT_TAX, aplicarTabela } from '../lib/tax.js';
+import { calcCarneLeao } from '../lib/irpf/engine.js';
+import { toCents } from '../lib/irpf/money.js';
 import { Wallet, Receipt, ShieldCheck, Layers, Calculator, Settings2, Banknote, Users, Tag, Info, BarChart3, PieChart, Equal, FolderOpen, Scale, X } from 'lucide-react';
 
 const n = (v) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? x : 0; };
@@ -40,14 +42,18 @@ export default function SalaryNet() {
   const r = useMemo(() => {
     const b = Math.max(0, n(bruto));
     const inss = calcINSS(b);
-    const baseIR = Math.max(0, b - inss - Math.max(0, n(dep)) * DEFAULT_TAX.deducaoDependenteMensal);
-    const irNormal = aplicarTabela(baseIR, DEFAULT_TAX.mensal).imposto;
-    const irSimpl = aplicarTabela(Math.max(0, b - inss - DEFAULT_TAX.descontoSimplificadoMensal), DEFAULT_TAX.mensal).imposto;
-    const irrf = Math.min(irNormal, irSimpl);
+    // IRRF pela tabela oficial do mês atual (com a redução da Lei 15.270/2025 a partir de 2026)
+    const comp = new Date().toISOString().slice(0, 7);
+    const cl = calcCarneLeao({ rendimentos: toCents(b), previdenciaOficial: toCents(inss), dependentes: Math.max(0, Math.floor(n(dep))) }, comp);
+    const fallback = !cl.available;
+    const baseIR = fallback ? Math.max(0, b - inss - Math.max(0, n(dep)) * DEFAULT_TAX.deducaoDependenteMensal) : cl.escolhido.base / 100;
+    const irrf = fallback ? Math.min(aplicarTabela(baseIR, DEFAULT_TAX.mensal).imposto, aplicarTabela(Math.max(0, b - inss - DEFAULT_TAX.descontoSimplificadoMensal), DEFAULT_TAX.mensal).imposto) : cl.escolhido.devido / 100;
+    const modoIR = fallback ? 'normal' : (cl.escolhido.modelo === 'simplificado' ? 'simplificado' : 'normal');
+    const reducaoIR = fallback ? 0 : cl.escolhido.reducao / 100;
     const out = Math.max(0, n(outros));
     const desc = inss + irrf + out;
     const liquido = Math.max(0, b - desc);
-    return { b, inss, irrf, out, desc, liquido, baseIR, modo: irSimpl < irNormal ? 'simplificado' : 'normal', aliqEfetiva: b > 0 ? desc / b : 0 };
+    return { b, inss, irrf, out, desc, liquido, baseIR, modo: modoIR, reducaoIR, lei: cl.available ? cl.lei : 'tabela 2025', aliqEfetiva: b > 0 ? desc / b : 0 };
   }, [bruto, dep, outros]);
   const p = (v) => (r.b > 0 ? (v / r.b) * 100 : 0);
   const recebe = p(r.liquido);
@@ -116,7 +122,7 @@ export default function SalaryNet() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted mt-3 flex items-center gap-1.5"><Info className="w-3.5 h-3.5 shrink-0" />Tabelas de referência 2025. Não inclui FGTS (é depositado pelo empregador, não descontado). O IR usa a opção mais vantajosa (normal × simplificado) — aqui: <b className="text-[hsl(var(--text))]">{r.modo}</b>.</p>
+        <p className="text-xs text-muted mt-3 flex items-center gap-1.5"><Info className="w-3.5 h-3.5 shrink-0" />IR pela tabela oficial vigente ({r.lei}{r.reducaoIR > 0 ? `, com redução de ${money(r.reducaoIR)} da Lei 15.270/2025` : ''}); INSS pela tabela 2025. Não inclui FGTS (é depositado pelo empregador, não descontado). O IR usa a opção mais vantajosa (normal × simplificado) — aqui: <b className="text-[hsl(var(--text))]">{r.modo}</b>.</p>
       </Panel>
 
       <section className="relative overflow-hidden rounded-3xl ring-1 ring-emerald-400/50 shadow-[0_0_40px_-12px_rgba(52,211,153,.6)] p-5 sm:p-6 bg-[hsl(var(--card))]" style={{ backgroundImage: 'linear-gradient(120deg,rgba(16,185,129,.28),rgba(6,78,59,.12) 55%,rgba(14,165,233,.12))' }}>
