@@ -56,7 +56,7 @@ export default function Login() {
       <div className="relative overflow-hidden hidden lg:flex flex-col justify-between p-12 text-white"
         style={{ background: 'linear-gradient(140deg,#070b18,#0b1330 55%,#111b3f)' }}>
         <div className="aurora"><b className="b1" /><b className="b2" /><b className="b3" /></div>
-        <div className="relative z-10"><Logo size="lg" /></div>
+        <div className="relative z-10"><Logo size="lg" tagline /></div>
         <div className="relative z-10">
           <h2 className="font-display text-4xl xl:text-5xl font-extrabold leading-tight">Suas financas,<br /><span className="gradient-text">no controle.</span></h2>
           <p className="text-slate-400 mt-4 max-w-md">Organize, preveja e cresca. O Monvy transforma seus numeros em decisoes melhores.</p>

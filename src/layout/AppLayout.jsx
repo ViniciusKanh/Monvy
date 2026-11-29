@@ -38,6 +38,10 @@ function currentNavKey(pathname) {
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  // sidebar recolhível (desktop) — lembra a preferência; atalho Ctrl+B
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('monvy_sidebar_collapsed') === '1'; } catch { return false; } });
+  const toggleSidebar = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('monvy_sidebar_collapsed', n ? '1' : '0'); } catch { /* */ } return n; });
+  useEffect(() => { const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleSidebar(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const { user, canAccess } = useAuth();
   const { theme, toggle } = useTheme();
   const { t } = useLang();
@@ -97,7 +101,7 @@ export function AppLayout() {
       {!!user && !showOnboarding && <RateReminder campaign={rateCampaign} />}
       {!!user && <GlobalSearch />}
       {/* Sidebar desktop */}
-      <aside className="hidden lg:block fixed inset-y-0 left-0 z-30"><Sidebar /></aside>
+      <aside className="hidden lg:block fixed inset-y-0 left-0 z-30"><Sidebar collapsed={collapsed} onToggle={toggleSidebar} /></aside>
 
       {/* Drawer mobile */}
       {mobileOpen && (
@@ -110,7 +114,7 @@ export function AppLayout() {
         </div>
       )}
 
-      <div className="flex-1 lg:ml-60 flex flex-col min-w-0 relative z-10">
+      <div className={`flex-1 ${collapsed ? 'lg:ml-[76px]' : 'lg:ml-60'} transition-[margin] duration-300 ease-out flex flex-col min-w-0 relative z-10`}>
         {/* Header desktop */}
         <header className="hidden lg:block sticky top-0 z-20">
           <div className="flex items-center justify-between px-8 py-3.5 bg-[hsl(var(--card))]/70 backdrop-blur-xl border-b border-[hsl(var(--border))]">
