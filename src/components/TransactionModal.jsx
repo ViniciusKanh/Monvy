@@ -48,8 +48,19 @@ function readReceipt(file, max = 1100) {
 const empty = {
   type: 'expense', date: todayIso(), amount: '', description: '',
   account_id: '', account_to_id: '', category_id: '',
-  is_fixed: false, recurrence: 'none', status: 'pending', receipt_url: '',
+  is_fixed: false, recurrence: 'none', recurrence_count: 12, status: 'pending', receipt_url: '',
 };
+
+// periodicidades e quantas ocorrências sugerir por padrão (≈ 1 ano)
+const RECUR = [['none', 'Nenhuma', 0], ['weekly', 'Semanal', 52], ['biweekly', 'Quinzenal', 26], ['monthly', 'Mensal', 12], ['bimonthly', 'Bimestral', 6], ['quarterly', 'Trimestral', 4], ['semiannual', 'Semestral', 2], ['yearly', 'Anual', 3]];
+const STEP = { weekly: [7, 0], biweekly: [14, 0], monthly: [0, 1], bimonthly: [0, 2], quarterly: [0, 3], semiannual: [0, 6], yearly: [0, 12] };
+function nthDate(iso, rec, n) {
+  const st = STEP[rec]; if (!st || !iso) return iso;
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  if (st[0]) return new Date(Date.UTC(y, m - 1, d + st[0] * n)).toISOString().slice(0, 10);
+  const tot = m - 1 + st[1] * n; const ny = y + Math.floor(tot / 12); const nm = tot % 12; const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+  return `${ny}-${String(nm + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
 
 export function TransactionModal({ open, onClose, onSubmit, saving, accounts, categories, transactions = [], initial, defaultType }) {
   const catIndex = useMemo(() => buildCategoryIndex(transactions), [transactions]);
@@ -121,6 +132,7 @@ export function TransactionModal({ open, onClose, onSubmit, saving, accounts, ca
       account_to_id: form.type === 'transfer' ? form.account_to_id : null,
       category_id: form.type === 'transfer' ? null : form.category_id || null,
       is_fixed: form.is_fixed, recurrence: form.recurrence,
+      ...(!initial && form.type !== 'transfer' && form.recurrence !== 'none' ? { recurrence_count: Math.max(1, Math.min(120, Math.floor(Number(form.recurrence_count) || 1))) } : {}),
       status: form.type === 'transfer' ? 'completed' : form.status,
       receipt_url: form.receipt_url || null,
     };
@@ -172,12 +184,9 @@ export function TransactionModal({ open, onClose, onSubmit, saving, accounts, ca
         )}
         {form.type !== 'transfer' && (
           <div className="grid grid-cols-2 gap-3 items-end">
-            <Field label="Recorrencia">
-              <Select value={form.recurrence} onChange={set('recurrence')}>
-                <option value="none">Nenhuma</option>
-                <option value="monthly">Mensal</option>
-                <option value="weekly">Semanal</option>
-                <option value="yearly">Anual</option>
+            <Field label="Recorrência">
+              <Select value={form.recurrence} onChange={(e) => { const v = e.target.value; const def = RECUR.find((r) => r[0] === v)?.[2] || 12; setForm((f) => ({ ...f, recurrence: v, recurrence_count: def })); }}>
+                {RECUR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </Select>
             </Field>
             <label className="flex items-center gap-2 pb-2 text-sm">
@@ -185,6 +194,18 @@ export function TransactionModal({ open, onClose, onSubmit, saving, accounts, ca
               Lançamento fixo
             </label>
           </div>
+        )}
+        {form.type !== 'transfer' && form.recurrence !== 'none' && (
+          initial ? (
+            <p className="text-xs text-muted -mt-2">{initial.parent_transaction_id ? 'Esta é uma ocorrência de uma série recorrente — a alteração vale só para ela.' : 'Alterar um lançamento existente não recria a série. Para mudar a quantidade, exclua e lance de novo.'}</p>
+          ) : (
+            <div className="rounded-xl p-3 bg-emerald-500/5 ring-1 ring-emerald-500/30 space-y-2">
+              <label className="flex items-center gap-3 text-sm"><span className="flex-1">Repetir quantas vezes (incluindo esta)?</span>
+                <Input type="number" min="2" max="120" value={form.recurrence_count} onChange={set('recurrence_count')} className="!w-24 text-center" />
+              </label>
+              {Number(form.recurrence_count) > 1 && <p className="text-xs text-muted">Serão criados <b>{Math.min(120, Math.floor(Number(form.recurrence_count)))}</b> lançamentos com a tag <b>recorrência</b>, do dia {String(form.date).split('-').reverse().join('/')} até {nthDate(form.date, form.recurrence, Math.min(120, Math.floor(Number(form.recurrence_count))) - 1).split('-').reverse().join('/')}. Os futuros ficam pendentes e aparecem na previsão e no calendário.</p>}
+            </div>
+          )
         )}
         {form.type !== 'transfer' && (
           <label className="flex items-center gap-2 text-sm p-3 rounded-lg border border-[hsl(var(--border))]">

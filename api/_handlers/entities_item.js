@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       // mexe nas ja concluidas/passadas, que ficam no historico real).
       if (entity === 'Transaction') {
         const row = await getRow(entity, owner, id);
-        if (row && row.is_fixed && row.recurrence === 'monthly' && !row.parent_transaction_id) {
+        if (row && !row.parent_transaction_id && ((row.is_fixed && row.recurrence === 'monthly') || Number(row.recurrence_count) > 1)) {
           const today = new Date().toISOString().slice(0, 10);
           await db().execute({
             sql: `DELETE FROM "Transaction" WHERE created_by_id = ? AND parent_transaction_id = ? AND date >= ? AND (status IS NULL OR status != 'completed')`,

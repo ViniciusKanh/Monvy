@@ -41,7 +41,8 @@ export async function materializeRecurrences(owner) {
   const nowMonth = new Date().toISOString().slice(0, 7);
   const parents = (await db().execute({
     sql: `SELECT * FROM "Transaction" WHERE created_by_id = ? AND (is_deleted IS NULL OR is_deleted=0)
-          AND is_fixed = 1 AND recurrence = 'monthly' AND (parent_transaction_id IS NULL OR parent_transaction_id = '')`,
+          AND is_fixed = 1 AND recurrence = 'monthly' AND (parent_transaction_id IS NULL OR parent_transaction_id = '')
+          AND (recurrence_count IS NULL OR recurrence_count < 2)`, // séries com quantidade já são geradas na criação
     args: [owner],
   })).rows;
   for (const p of parents) {

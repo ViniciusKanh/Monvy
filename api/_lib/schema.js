@@ -586,6 +586,11 @@ export const MIGRATIONS = [
     )`,
     `CREATE INDEX IF NOT EXISTS idx_payslip_owner ON Payslip(created_by_id, competence)`,
   ] },
+  { id: '031_tx_recurrence_count', statements: [
+    `ALTER TABLE "Transaction" ADD COLUMN recurrence_count INTEGER`,
+    `ALTER TABLE "Transaction" ADD COLUMN recurrence_index INTEGER`,
+    `CREATE INDEX IF NOT EXISTS idx_tx_parent ON "Transaction"(created_by_id, parent_transaction_id)`,
+  ] },
   { id: '030_irpf_module', statements: [
     `CREATE TABLE IF NOT EXISTS IrYear (id TEXT PRIMARY KEY, year INTEGER, data TEXT DEFAULT '{}', is_deleted INTEGER DEFAULT 0, created_date TEXT, updated_date TEXT, created_by_id TEXT)`,
     `CREATE INDEX IF NOT EXISTS idx_iryear_owner ON IrYear(created_by_id, year)`,
