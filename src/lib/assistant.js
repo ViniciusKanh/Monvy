@@ -1,10 +1,11 @@
 // Assistente financeiro local (sem IA de terceiros): interpreta a pergunta, le todos os
 // dados do usuario e responde em linguagem natural e personalizada.
 import { detectPriceHikes, detectAnomalies } from './analytics.js';
+import { formatCurrency } from './utils.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const num = (v) => { const x = Number(v); return isNaN(x) ? 0 : x; };
-export const brl = (v) => num(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const brl = (v) => formatCurrency(num(v)); // moeda escolhida em Configurações
 const pct = (v) => `${(v * 100).toFixed(0)}%`;
 const ym = (d = new Date()) => d.toISOString().slice(0, 7);
 const prevYm = () => { const d = new Date(); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); };

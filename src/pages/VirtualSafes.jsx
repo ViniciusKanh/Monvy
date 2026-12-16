@@ -7,7 +7,7 @@ import { Button, Input, Select, Field, Modal, Spinner } from '../components/ui';
 import { AnimatedValue } from '../components/Animated.jsx';
 import { HeroTitle, Panel, Ring, Bar, GlowButton, InsightRow, TIP, pct1 } from '../components/kit.jsx';
 import { VaultArt } from '../components/art/PageArt.jsx';
-import { formatCurrency, todayIso } from '../lib/utils.js';
+import { formatCurrency, todayIso , currencySymbol } from '../lib/utils.js';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Plus, Vault, PiggyBank, Plane, Car, Home, GraduationCap, HeartPulse, Wallet, Pencil, Trash2, ArrowDownToLine, ArrowUpFromLine, Info, Target, BarChart3, Coins, CalendarDays, Sparkles, ArrowRight, Award, Check, Flag } from 'lucide-react';
 
@@ -202,7 +202,7 @@ export default function VirtualSafes() {
                 <defs><linearGradient id="vsA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a855f7" stopOpacity={0.4} /><stop offset="100%" stopColor="#a855f7" stopOpacity={0} /></linearGradient></defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={58} tickFormatter={(v) => (v >= 1000 ? `R$ ${(v / 1000).toFixed(1)}k` : `R$ ${v}`)} />
+                <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={58} tickFormatter={(v) => (v >= 1000 ? `${currencySymbol()} ${(v / 1000).toFixed(1)}k` : `${currencySymbol()} ${v}`)} />
                 <Tooltip formatter={(v) => [formatCurrency(v), 'Aportes']} contentStyle={TIP} />
                 <Area type="monotone" dataKey="v" stroke="#c084fc" strokeWidth={3} fill="url(#vsA)" dot={{ r: 4, fill: '#e9d5ff', stroke: '#a855f7' }} />
               </AreaChart>
@@ -218,8 +218,8 @@ export default function VirtualSafes() {
           <Field label="Nome do cofre / meta"><Input required value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Ex: Viagem para Europa" /></Field>
           <Field label="Categoria"><Select value={form.category} onChange={(e) => set('category', e.target.value)}>{CATS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}</Select></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Meta (R$)"><Input type="number" step="0.01" value={form.target_amount} onChange={(e) => set('target_amount', e.target.value)} placeholder="0,00" /></Field>
-            <Field label="Guardado (R$)"><Input type="number" step="0.01" value={form.current_amount} onChange={(e) => set('current_amount', e.target.value)} /></Field>
+            <Field label={`Meta (${currencySymbol()})`}><Input type="number" step="0.01" value={form.target_amount} onChange={(e) => set('target_amount', e.target.value)} placeholder="0,00" /></Field>
+            <Field label={`Guardado (${currencySymbol()})`}><Input type="number" step="0.01" value={form.current_amount} onChange={(e) => set('current_amount', e.target.value)} /></Field>
           </div>
           <Field label="Cor"><div className="flex gap-2 flex-wrap">{COLORS.map((c) => <button key={c} type="button" onClick={() => set('color', c)} className={`w-8 h-8 rounded-full border-2 ${form.color === c ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}`} style={{ background: c }} />)}</div></Field>
         </form>

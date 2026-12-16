@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Button, Input, Select, Spinner } from '../ui';
-import { formatCurrency, monthKey } from '../../lib/utils.js';
+import { formatBRL as formatCurrency, monthKey } from '../../lib/utils.js';
 import { PAYSLIP_KINDS } from '../../lib/payslips.js';
 import { Ai } from '../../api/entities.js';
 import { Sparkles, Upload, FileText, AlertTriangle, CheckCircle2, Building2, ListOrdered } from 'lucide-react';

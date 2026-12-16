@@ -1,3 +1,4 @@
+import { CURRENCIES, setAppCurrency } from '../lib/utils.js';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -256,7 +257,7 @@ export default function Settings() {
           <div className="space-y-2">
             <Row icon={Bell} title="Alertas e notificações" desc="Vencimentos, orçamento, câmbio e resumos"><Toggle label="Notificações" on={!!form.notifications_enabled} onChange={(v) => { const f = { ...form, notifications_enabled: v }; setForm(f); saveSettings.mutate(f); }} /></Row>
             <Row icon={Tags} title="Categorização automática" desc="Sugere a categoria dos lançamentos"><Toggle label="Categorização automática" on={!!form.auto_categorize} onChange={(v) => { const f = { ...form, auto_categorize: v }; setForm(f); saveSettings.mutate(f); }} /></Row>
-            <Row icon={Wallet} title="Moeda"><Select value={form.currency} onChange={(e) => { const f = { ...form, currency: e.target.value }; setForm(f); saveSettings.mutate(f); }} className="w-auto text-xs py-1"><option value="BRL">Real (R$)</option><option value="USD">Dólar (US$)</option><option value="EUR">Euro (€)</option></Select></Row>
+            <Row icon={Wallet} title="Moeda"><Select value={form.currency} onChange={(e) => { const f = { ...form, currency: e.target.value }; setForm(f); saveSettings.mutate(f); setTimeout(() => setAppCurrency(f.currency), 0); }} className="w-auto text-xs py-1">{CURRENCIES.map(([c, n, sym]) => <option key={c} value={c}>{n} ({sym})</option>)}</Select></Row>
             <Row icon={Eye} title="Visualização" desc="Caixa = só pagos · Competência = todos"><Select value={form.default_view_mode} onChange={(e) => { const f = { ...form, default_view_mode: e.target.value }; setForm(f); saveSettings.mutate(f); }} className="w-auto text-xs py-1"><option value="cash">Caixa</option><option value="accrual">Competência</option></Select></Row>
           </div>
           <p className="text-[11px] text-muted mt-2">As alterações são salvas na hora.</p>

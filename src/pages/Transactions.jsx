@@ -10,7 +10,7 @@ import { Reveal, AnimatedValue } from '../components/Animated.jsx';
 import { toast } from '../lib/toast.js';
 import { exportTransactionsXlsx } from '../lib/exportXlsx.js';
 import { exportReportToPdf } from '../lib/exportPdf.js';
-import { formatCurrency, monthKey, monthLabel, monthRange, inMonth, todayIso } from '../lib/utils.js';
+import { formatCurrency, monthKey, monthLabel, monthRange, inMonth, todayIso , currencySymbol } from '../lib/utils.js';
 import { colorAt } from '../lib/analytics.js';
 import { BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, ComposedChart, Area, AreaChart, CartesianGrid } from 'recharts';
 import {
@@ -330,7 +330,7 @@ export default function Transactions() {
                   </defs>
                   <CartesianGrid vertical={false} stroke="rgba(255,255,255,.07)" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                  <YAxis width={62} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$ ${Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : Math.round(v)}`} />
+                  <YAxis width={62} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${currencySymbol()} ${Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : Math.round(v)}`} />
                   <Tooltip formatter={(v, n) => [formatCurrency(v), n === 'Saldo' ? 'Saldo acumulado' : n]} contentStyle={{ borderRadius: 10, border: 'none', background: '#0b1330', color: '#fff', fontSize: 12 }} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
                   <Bar dataKey="Receitas" fill="url(#txInc)" radius={[5, 5, 0, 0]} maxBarSize={26} />
                   <Bar dataKey="Despesas" fill="url(#txExp)" radius={[5, 5, 0, 0]} maxBarSize={26} />
@@ -357,7 +357,7 @@ export default function Transactions() {
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Select>
             </div>
-            <div><label className="text-xs text-muted block mb-1">Valor mínimo</label><Input type="number" step="0.01" value={amountMin} onChange={(e) => setAmountMin(e.target.value)} placeholder="R$ 0,00" /></div>
+            <div><label className="text-xs text-muted block mb-1">Valor mínimo</label><Input type="number" step="0.01" value={amountMin} onChange={(e) => setAmountMin(e.target.value)} placeholder={`${currencySymbol()} 0,00`} /></div>
             <div><label className="text-xs text-muted block mb-1">Valor máximo</label><Input type="number" step="0.01" value={amountMax} onChange={(e) => setAmountMax(e.target.value)} placeholder="Sem limite" /></div>
             <div>
               <label className="text-xs text-muted flex items-center gap-1.5 mb-1"><CalendarRange className="w-3.5 h-3.5" /> Período personalizado</label>

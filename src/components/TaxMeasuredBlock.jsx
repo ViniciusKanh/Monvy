@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Landmark, CreditCard, FileText, PiggyBank, ChevronRight, Wallet } from 'lucide-react';
 import { Card } from './ui';
 import { Reveal } from './Animated.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatBRL as formatCurrency } from '../lib/utils.js';
 import { TaxLedger, FiscalNote, CreditCardTransaction, Payslip } from '../api/entities.js';
 import { iofForYear } from '../lib/cardTaxes.js';
 

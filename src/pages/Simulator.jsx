@@ -4,7 +4,7 @@ import { Transaction, Account, Category, Forecast, CreditCardTransaction } from 
 import { Select, Input, Spinner } from '../components/ui';
 import { HeroTitle, Panel, GlowButton, TIP } from '../components/kit.jsx';
 import { MlChartArt } from '../components/art/PageArt.jsx';
-import { formatCurrency, monthKey, MONTHS_PT } from '../lib/utils.js';
+import { formatCurrency, monthKey, MONTHS_PT , currencySymbol } from '../lib/utils.js';
 import { lastMonths, monthlySeries, evaluateModel } from '../lib/analytics.js';
 import { ComposedChart, Area, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, LabelList } from 'recharts';
 import { Calculator, Scissors, TrendingUp, TrendingDown, Target, LineChart as LineIcon, Wallet, PiggyBank, Sparkles, Database, Split, Cpu, Gauge, Check, Play, Brain, Info, ShieldCheck, CheckCircle2, Coins, Landmark, ArrowUp, ArrowDown } from 'lucide-react';
@@ -291,9 +291,9 @@ export default function Simulator() {
             )}
             <div>
               <label className="text-sm font-medium">{valueLabel}</label>
-              <div className="relative mt-1"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">R$</span><Input type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} placeholder="0,00" className="pl-9" /></div>
+              <div className="relative mt-1"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">{currencySymbol()}</span><Input type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} placeholder="0,00" className="pl-9" /></div>
               <input type="range" min={0} max={sliderMax} step={Math.max(1, Math.round(sliderMax / 200))} value={Math.min(sliderMax, Number(value) || 0)} onChange={(e) => setValue(e.target.value)} className="w-full mt-3 accent-pink-500" aria-label={valueLabel} />
-              <div className="flex justify-between text-[11px] text-muted"><span>R$ 0</span><span>{money(sliderMax)}</span></div>
+              <div className="flex justify-between text-[11px] text-muted"><span>{currencySymbol()} 0</span><span>{money(sliderMax)}</span></div>
               {presetBase > 0 && !(scenario === 'expense' && expenseMode === 'parcelada') && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {[10, 20, 30].map((p) => { const v = Math.round(presetBase * p / 100); return <button key={p} type="button" onClick={() => setValue(String(v))} className={`px-3 py-1 rounded-lg text-xs font-semibold ring-1 transition ${Number(value) === v ? 'ring-violet-400 bg-violet-500/20 text-violet-700 dark:text-violet-200' : 'ring-[hsl(var(--border))] text-muted hover:text-[hsl(var(--text))]'}`}>{p}% · {money(v)}</button>; })}

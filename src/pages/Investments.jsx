@@ -5,7 +5,7 @@ import { Investment, Account, Debt, AppSettings, Goal } from '../api/entities.js
 import { Button, Input, Select, Field, Modal, Spinner, EmptyState } from '../components/ui';
 import { AnimatedValue, Reveal } from '../components/Animated.jsx';
 import { Panel, Donut, Bar, KebabMenu, InsightRow, GlowButton, DeltaChip, pct1, TIP } from '../components/kit.jsx';
-import { formatCurrency, todayIso, monthKey } from '../lib/utils.js';
+import { formatCurrency, todayIso, monthKey , currencySymbol } from '../lib/utils.js';
 import { toast } from '../lib/toast.js';
 import { AreaChart, Area, LineChart as RLine, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar as RBar, Cell, ReferenceDot } from 'recharts';
 import {
@@ -207,7 +207,7 @@ export default function Investments() {
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={64} tickFormatter={(v) => (Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toFixed(0)}k` : `R$ ${v}`)} />
+          <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={64} tickFormatter={(v) => (Math.abs(v) >= 1000 ? `${currencySymbol()} ${(v / 1000).toFixed(0)}k` : `${currencySymbol()} ${v}`)} />
           <Tooltip formatter={(v, n) => [v == null ? 'sem registro' : formatCurrency(v), n === 'Patrimonio' ? 'Patrimônio líquido' : 'Aportes acumulados']} contentStyle={TIP} />
           <Area type="monotone" dataKey="Aportes" stroke="#2dd4bf" strokeWidth={2} strokeDasharray="5 4" fill="url(#invAp)" />
           <Area type="monotone" dataKey="Patrimonio" stroke="#a855f7" strokeWidth={3} fill="url(#invPat)" connectNulls dot={{ r: 3, fill: '#a855f7' }} activeDot={{ r: 6, stroke: '#fff', strokeWidth: 2 }} />
@@ -480,7 +480,7 @@ function Projection({ start }) {
       <Panel title="Parâmetros" icon={Calculator} iconClass="text-violet-400" className="xl:col-span-4" subtitle="Cenário hipotético com valores informados por você">
         <div className="space-y-3">
           <Field label="Valor inicial (carteira atual)"><Input value={formatCurrency(start)} disabled /></Field>
-          <Field label="Aporte mensal (R$)"><Input type="number" value={monthly} onChange={(e) => setMonthly(e.target.value)} /></Field>
+          <Field label={`Aporte mensal (${currencySymbol()})`}><Input type="number" value={monthly} onChange={(e) => setMonthly(e.target.value)} /></Field>
           <Field label="Taxa anual estimada (%)"><Input type="number" step="0.1" value={rate} onChange={(e) => setRate(e.target.value)} /></Field>
           <Field label="Prazo (anos)"><Input type="number" min="1" max="50" value={years} onChange={(e) => setYears(Math.min(50, Math.max(1, Number(e.target.value) || 1)))} /></Field>
         </div>
@@ -497,7 +497,7 @@ function Projection({ start }) {
               <defs><linearGradient id="prjA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a855f7" stopOpacity={0.45} /><stop offset="100%" stopColor="#a855f7" stopOpacity={0} /></linearGradient></defs>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
               <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={70} tickFormatter={(v) => (v >= 1e6 ? `R$ ${(v / 1e6).toFixed(1)}M` : v >= 1000 ? `R$ ${(v / 1000).toFixed(0)}k` : `R$ ${v}`)} />
+              <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={70} tickFormatter={(v) => (v >= 1e6 ? `${currencySymbol()} ${(v / 1e6).toFixed(1)}M` : v >= 1000 ? `${currencySymbol()} ${(v / 1000).toFixed(0)}k` : `${currencySymbol()} ${v}`)} />
               <Tooltip formatter={(v) => formatCurrency(v)} contentStyle={TIP} />
               <Area type="monotone" dataKey="Aportado" stroke="#2dd4bf" strokeDasharray="5 4" strokeWidth={2} fill="none" />
               <Area type="monotone" dataKey="Projetado" stroke="#a855f7" strokeWidth={3} fill="url(#prjA)" />

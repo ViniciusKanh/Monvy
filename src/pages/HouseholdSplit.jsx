@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react';
 import { Input, Select } from '../components/ui';
 import { HeroTitle, Panel, Donut, Bar, GlowButton, InsightsPanel, pct1 } from '../components/kit.jsx';
 import { HouseArt, CoinHouseArt } from '../components/art/PageArt.jsx';
-import { formatCurrency, monthLabel, monthKey } from '../lib/utils.js';
+import { formatCurrency, monthLabel, monthKey , currencySymbol } from '../lib/utils.js';
 import {
   Users, Plus, Trash2, Scale, Layers, Calculator, ChevronRight, LineChart as LineIcon, Coins, Wallet, ArrowRightLeft, Info, Home, ShoppingCart, Wifi, Zap, Droplet, Flame,
   Building2, Receipt, Car, Tv, BarChart3, TrendingUp, CalendarDays, Lightbulb, CheckCircle2, AlertTriangle, ArrowRight, User,
@@ -95,7 +95,7 @@ export default function HouseholdSplit() {
                     <span className={`w-11 h-11 rounded-full grid place-items-center text-white font-bold text-lg bg-gradient-to-br ${l.ava} shrink-0 ring-2 ring-white/10`}>{(p.nome || '?').trim()[0]?.toUpperCase() || <User className="w-5 h-5" />}</span>
                     <div className="min-w-0 w-36 shrink-0">
                       <div className="flex items-center gap-1.5"><input value={p.nome} onChange={(e) => updP(p.id, 'nome', e.target.value)} aria-label="Nome" className="min-w-0 w-full bg-transparent font-semibold outline-none border-b border-transparent focus:border-cyan-400" />{k === 0 && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 shrink-0">Anfitrião</span>}</div>
-                      <label className="flex items-center gap-1 text-xs text-muted">Renda: R$<input type="number" value={p.renda} onChange={(e) => updP(p.id, 'renda', e.target.value)} aria-label="Renda" className="w-20 bg-transparent outline-none border-b border-transparent focus:border-cyan-400 text-[hsl(var(--text))]" /></label>
+                      <label className="flex items-center gap-1 text-xs text-muted">Renda: {currencySymbol()}<input type="number" value={p.renda} onChange={(e) => updP(p.id, 'renda', e.target.value)} aria-label="Renda" className="w-20 bg-transparent outline-none border-b border-transparent focus:border-cyan-400 text-[hsl(var(--text))]" /></label>
                     </div>
                     <div className="flex-1 min-w-0"><p className="text-sm font-bold" style={{ color: l.color }}>{pct1(l.peso * 100)}</p><Bar pct={l.peso * 100} color={`linear-gradient(90deg, ${l.color}, ${l.color}99)`} className="h-2 mt-1" glow /></div>
                     <button onClick={() => setPessoas((x) => x.filter((y) => y.id !== p.id))} disabled={pessoas.length <= 2} title={pessoas.length <= 2 ? 'Mínimo de 2 pessoas' : 'Remover'} className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
@@ -110,7 +110,7 @@ export default function HouseholdSplit() {
 
           <div ref={refs[1]} className="scroll-mt-24">
             <Panel title="2. Despesas da casa" icon={Layers} iconClass="text-violet-400" tone="violet">
-              <div className="hidden sm:grid grid-cols-[1.4fr_.9fr_1fr_32px] gap-2 text-xs text-muted px-1 mb-1.5"><span>Descrição</span><span>Valor (R$)</span><span>Quem pagou</span><span /></div>
+              <div className="hidden sm:grid grid-cols-[1.4fr_.9fr_1fr_32px] gap-2 text-xs text-muted px-1 mb-1.5"><span>Descrição</span><span>Valor ({currencySymbol()})</span><span>Quem pagou</span><span /></div>
               <div className="space-y-2">
                 {despesas.map((d) => { const Ic = iconFor(d.desc); return (
                   <div key={d.id} className="grid grid-cols-2 sm:grid-cols-[1.4fr_.9fr_1fr_32px] gap-2 items-center">

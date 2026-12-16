@@ -5,7 +5,7 @@ import { Landmark, CreditCard, FileText, ChevronRight, Store, Info, PieChart as 
 import { Card, Button, Spinner, EmptyState } from '../components/ui';
 import { AnimatedValue, Reveal } from '../components/Animated.jsx';
 import { TaxIllustration } from '../components/tax/TaxArt.jsx';
-import { formatCurrency, MONTHS_PT, monthKey } from '../lib/utils.js';
+import { formatBRL as formatCurrency, MONTHS_PT, monthKey } from '../lib/utils.js';
 import { TaxLedger, FiscalNote, CreditCardTransaction, CreditCard as CardEntity, Payslip } from '../api/entities.js';
 import { iofEntries } from '../lib/cardTaxes.js';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid, ReferenceDot } from 'recharts';

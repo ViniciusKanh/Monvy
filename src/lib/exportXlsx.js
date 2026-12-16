@@ -1,3 +1,4 @@
+import { currencySymbol } from './utils.js';
 // Exportacao para Excel sem dependencias, usando SpreadsheetML 2003 (XML).
 // Abre no Excel/LibreOffice/Google Sheets como planilha real (abas, numeros,
 // moeda, bordas, zebra e cabecalhos formatados) — bem melhor que CSV.
@@ -23,7 +24,7 @@ const BORDERS = `<Borders>
   <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
   <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
 </Borders>`;
-const MONEYFMT = `<NumberFormat ss:Format="&quot;R$&quot;\\ #,##0.00"/>`;
+const moneyFmt = () => `<NumberFormat ss:Format="&quot;${currencySymbol()}&quot;\\ #,##0.00"/>`;
 
 function workbook(sheetsXml) {
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -38,16 +39,16 @@ function workbook(sheetsXml) {
   <Style ss:ID="hdr"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0B1330" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/>${BORDERS}</Style>
   <Style ss:ID="cell"><Alignment ss:Vertical="Center"/>${BORDERS}</Style>
   <Style ss:ID="cellZ"><Alignment ss:Vertical="Center"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
-  <Style ss:ID="money">${MONEYFMT}${BORDERS}</Style>
-  <Style ss:ID="moneyZ">${MONEYFMT}<Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
-  <Style ss:ID="moneyBold">${MONEYFMT}<Font ss:Bold="1"/>${BORDERS}</Style>
-  <Style ss:ID="in">${MONEYFMT}<Font ss:Color="#059669"/>${BORDERS}</Style>
-  <Style ss:ID="inZ">${MONEYFMT}<Font ss:Color="#059669"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
-  <Style ss:ID="out">${MONEYFMT}<Font ss:Color="#E11D48"/>${BORDERS}</Style>
-  <Style ss:ID="outZ">${MONEYFMT}<Font ss:Color="#E11D48"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
+  <Style ss:ID="money">${moneyFmt()}${BORDERS}</Style>
+  <Style ss:ID="moneyZ">${moneyFmt()}<Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
+  <Style ss:ID="moneyBold">${moneyFmt()}<Font ss:Bold="1"/>${BORDERS}</Style>
+  <Style ss:ID="in">${moneyFmt()}<Font ss:Color="#059669"/>${BORDERS}</Style>
+  <Style ss:ID="inZ">${moneyFmt()}<Font ss:Color="#059669"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
+  <Style ss:ID="out">${moneyFmt()}<Font ss:Color="#E11D48"/>${BORDERS}</Style>
+  <Style ss:ID="outZ">${moneyFmt()}<Font ss:Color="#E11D48"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>${BORDERS}</Style>
   <Style ss:ID="pct"><NumberFormat ss:Format="0.0%"/>${BORDERS}</Style>
   <Style ss:ID="tot"><Font ss:Bold="1" ss:Color="#0B1330"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>${BORDERS}</Style>
-  <Style ss:ID="totMoney">${MONEYFMT}<Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>${BORDERS}</Style>
+  <Style ss:ID="totMoney">${moneyFmt()}<Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>${BORDERS}</Style>
   <Style ss:ID="totPct"><NumberFormat ss:Format="0.0%"/><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>${BORDERS}</Style>
   <Style ss:ID="badgeConf"><Font ss:Bold="1" ss:Color="#065F46"/><Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/>${BORDERS}</Style>
   <Style ss:ID="badgeEst"><Font ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>${BORDERS}</Style>

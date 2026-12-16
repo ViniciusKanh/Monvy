@@ -4,7 +4,7 @@ import { AnimatedValue } from '../components/Animated.jsx';
 import { HeroTitle, Panel, Donut, GlowButton } from '../components/kit.jsx';
 import { PayslipBank } from '../components/payslips/PayslipBank.jsx';
 import { PayslipArt } from '../components/art/PageArt.jsx';
-import { formatCurrency, monthLabel } from '../lib/utils.js';
+import { formatBRL as formatCurrency, monthLabel } from '../lib/utils.js';
 import { DEFAULT_TAX, aplicarTabela } from '../lib/tax.js';
 import { calcCarneLeao } from '../lib/irpf/engine.js';
 import { toCents } from '../lib/irpf/money.js';

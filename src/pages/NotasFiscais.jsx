@@ -10,7 +10,7 @@ import { Button, Input, Field, Modal, Spinner } from '../components/ui';
 import { AnimatedValue } from '../components/Animated.jsx';
 import { NfeIllustration } from '../components/tax/TaxArt.jsx';
 import { ScanNoteModal } from '../components/notes/ScanNoteModal.jsx';
-import { formatCurrency, monthKey, MONTHS_PT } from '../lib/utils.js';
+import { formatBRL as formatCurrency, monthKey, MONTHS_PT } from '../lib/utils.js';
 import { formatCnpj, formatKey } from '../lib/nfeKey.js';
 import { FiscalNote, AppSettings, Ai } from '../api/entities.js';
 import { parseNfeXml } from '../lib/nfeXml.js';

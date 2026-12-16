@@ -6,7 +6,7 @@ import { Payslip, AppSettings } from '../../api/entities.js';
 import { Panel, GlowButton, TIP } from '../kit.jsx';
 import { Button, Spinner, Select } from '../ui';
 import { toast } from '../../lib/toast.js';
-import { formatCurrency, monthKey, monthLabel } from '../../lib/utils.js';
+import { formatBRL as formatCurrency, monthKey, monthLabel } from '../../lib/utils.js';
 import { groupByCompany, payslipSeries, kindLabel, formatCnpj, companyKey } from '../../lib/payslips.js';
 import { PayslipModal } from './PayslipModal.jsx';
 import { FolderOpen, Sparkles, Plus, Building2, Banknote, ShieldCheck, Receipt, Wallet, PiggyBank, Landmark, ArrowRight, FileText, Calculator, Pencil, Trash2, Download, BarChart3, Info } from 'lucide-react';

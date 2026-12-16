@@ -17,7 +17,7 @@ import { toCents } from './irpf/money.js';
 import {
   getInssTabela, CONSUMO_BUCKETS, IOF_INFO, STATUS, SOURCE, IRRF_INFO,
 } from './taxRates.js';
-import { formatCurrency } from './utils.js';
+import { formatBRL as formatCurrency } from './utils.js'; // tributos brasileiros: sempre em reais
 
 const n = (v) => { const x = Number(v); return isNaN(x) ? 0 : x; };
 const round2 = (v) => Math.round(n(v) * 100) / 100;

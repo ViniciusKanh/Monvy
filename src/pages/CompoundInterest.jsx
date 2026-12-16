@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Input, Select } from '../components/ui';
 import { HeroTitle, Panel, GlowButton, StatCard, TIP } from '../components/kit.jsx';
 import { CoinsGrowthArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LabelList } from 'recharts';
 import { Calculator, TrendingUp, PiggyBank, Coins, Repeat, LineChart as LineIcon, Wallet, Percent, CalendarClock, Eraser, Play, ShieldCheck, Gauge, Rocket, Info, ArrowUp } from 'lucide-react';
 
@@ -78,7 +78,7 @@ export default function CompoundInterest() {
           <button key={p.id} onClick={() => setF((s) => ({ ...s, taxa: p.taxa, periodicidade: 'am' }))} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ring-1 transition ${on ? PRESET_CLS[p.tone] : 'ring-[hsl(var(--border))] text-muted hover:text-[hsl(var(--text))]'}`}><p.icon className="w-3.5 h-3.5" />{p.label} · {p.taxa.replace('.', ',')}% a.m.</button>); })}</div>}>
         <form onSubmit={(e) => { e.preventDefault(); simular(); }}>
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {[['inicial', 'Valor inicial', Wallet, '#34d399', 'R$'], ['aporte', 'Aporte mensal', PiggyBank, '#38bdf8', 'R$'], ['taxa', 'Taxa de juros', Percent, '#a78bfa', '%']].map(([k, l, Ic, c, suf]) => (
+            {[['inicial', 'Valor inicial', Wallet, '#34d399', `${currencySymbol()}`], ['aporte', 'Aporte mensal', PiggyBank, '#38bdf8', `${currencySymbol()}`], ['taxa', 'Taxa de juros', Percent, '#a78bfa', '%']].map(([k, l, Ic, c, suf]) => (
               <div key={k}><label className="text-sm font-medium">{l}</label>
                 <div className="relative mt-1">{fieldIcon(Ic, c)}<Input type="number" step="0.01" value={f[k]} onChange={(e) => set(k, e.target.value)} className="pl-12 pr-9 h-11" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{suf}</span></div></div>
             ))}

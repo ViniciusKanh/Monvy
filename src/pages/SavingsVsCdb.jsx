@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Input, Select } from '../components/ui';
 import { HeroTitle, Panel, TIP } from '../components/kit.jsx';
 import { PiggyVsVaultArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LabelList } from 'recharts';
 import { PiggyBank, Landmark, Trophy, Calculator, Wallet, CalendarDays, TrendingUp, Database, Percent, Info, ShieldCheck, CheckCircle2, LineChart as LineIcon, BarChart3, FileBadge2 } from 'lucide-react';
 
@@ -69,7 +69,7 @@ export default function SavingsVsCdb() {
         <div className="flex flex-col lg:flex-row gap-4 lg:items-end">
           <div className="flex items-center gap-3 lg:w-56 shrink-0 lg:pr-4 lg:border-r border-[hsl(var(--border))]"><span className="w-11 h-11 rounded-xl grid place-items-center bg-sky-500/15 text-sky-400"><Calculator className="w-6 h-6" /></span><div><p className="font-semibold">Simulação</p><p className="text-xs text-muted">Ajuste os parâmetros e compare os resultados.</p></div></div>
           <div className="flex-1 grid grid-cols-2 md:grid-cols-5 gap-3">
-            {field(Wallet, 'Valor (R$)', <Input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className="pl-9" />)}
+            {field(Wallet, `Valor (${currencySymbol()})`, <Input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className="pl-9" />)}
             {field(CalendarDays, 'Prazo (meses)', <Select value={meses} onChange={(e) => setMeses(e.target.value)} className="pl-9">{[...new Set([...PRAZOS, Number(meses)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m}</option>)}</Select>)}
             {field(TrendingUp, 'CDI (% a.a.)', <Input inputMode="decimal" value={cdi} onChange={(e) => setCdi(e.target.value)} className="pl-9" />)}
             {field(Database, 'Selic (% a.a.)', <Input inputMode="decimal" value={selic} onChange={(e) => setSelic(e.target.value)} className="pl-9" />)}
@@ -91,7 +91,7 @@ export default function SavingsVsCdb() {
           <dl className="space-y-2.5 text-sm">
             <Row k="Saldo bruto (final)" v={money(r.poup)} />
             <Row k="Saldo líquido (final)" v={money(r.poup)} cls="text-emerald-500 dark:text-emerald-300 text-base" />
-            <Row k="Rendimento (R$)" v={`+${money(r.ganhoPoup)}`} cls="text-sky-500" />
+            <Row k={`Rendimento (${currencySymbol()})`} v={`+${money(r.ganhoPoup)}`} cls="text-sky-500" />
             <Row k="Rentabilidade no período" v={`+${p2(r.rentPoup)}`} cls="text-sky-500" />
             <Row k="Rentabilidade anualizada" v={`~ ${p2(r.anualPoup)} a.a.`} cls="text-sky-500" />
           </dl>
@@ -102,7 +102,7 @@ export default function SavingsVsCdb() {
             <Row k="Saldo bruto (final)" v={money(r.cdbBruto)} />
             <Row k={`IR (${aliq(r.ir)} sobre o rendimento)`} v={`- ${money(r.irValor)}`} cls="text-rose-500" />
             <Row k="Saldo líquido (final)" v={money(r.cdbLiq)} cls="text-emerald-500 dark:text-emerald-300 text-base" />
-            <Row k="Rendimento líquido (R$)" v={`+${money(r.ganhoCdb)}`} cls="text-sky-500" />
+            <Row k={`Rendimento líquido (${currencySymbol()})`} v={`+${money(r.ganhoCdb)}`} cls="text-sky-500" />
             <Row k="Rentabilidade no período" v={`+${p2(r.rentCdb)}`} cls="text-sky-500" />
             <Row k="Rentabilidade anualizada" v={`~ ${p2(r.anualCdb)} a.a.`} cls="text-sky-500" />
           </dl>

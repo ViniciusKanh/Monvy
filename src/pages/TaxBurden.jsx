@@ -11,7 +11,7 @@ import { TaxIllustration, RobotIllustration } from '../components/tax/TaxArt.jsx
 import { PageHeader } from '../components/PageHeader.jsx';
 import { Card, Button, Input, Field, Modal, Badge, EmptyState, Spinner } from '../components/ui';
 import { AnimatedValue, Reveal } from '../components/Animated.jsx';
-import { formatCurrency, monthKey, monthLabel } from '../lib/utils.js';
+import { formatBRL as formatCurrency, monthKey, monthLabel } from '../lib/utils.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
 import { Transaction, CreditCardTransaction, Category, TaxLedger, FiscalNote, Ai, AppSettings, Payslip } from '../api/entities.js';

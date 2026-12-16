@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Input } from '../components/ui';
 import { HeroTitle, GlowButton, Ring, TIP } from '../components/kit.jsx';
 import { HouseCalcArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceDot } from 'recharts';
 import { GitCompare, Database, Percent, CalendarDays, Play, Calculator, Layers, Boxes, CalendarClock, TrendingDown, TrendingUp, Lightbulb, CheckCircle2, Sprout } from 'lucide-react';
 
@@ -49,7 +49,7 @@ export default function PriceSac() {
   const cross = useMemo(() => r.serie.find((p) => p.SAC <= p.Price)?.k || null, [r]);
   const chart = useMemo(() => { const step = Math.max(1, Math.ceil(r.N / 150)); return r.serie.filter((p, i) => i % step === 0 || p.k === r.N).map((p) => ({ k: p.k, Price: Math.round(p.Price * 100) / 100, SAC: Math.round(p.SAC * 100) / 100 })); }, [r]);
 
-  const inputs = [['valor', 'Valor financiado (R$)', Database, '#22d3ee'], ['taxa', 'Juros (% a.m.)', Percent, '#a78bfa'], ['prazo', 'Prazo (meses)', CalendarDays, '#38bdf8']];
+  const inputs = [['valor', `Valor financiado (${currencySymbol()})`, Database, '#22d3ee'], ['taxa', 'Juros (% a.m.)', Percent, '#a78bfa'], ['prazo', 'Prazo (meses)', CalendarDays, '#38bdf8']];
   const cards = [
     { id: 'price', title: 'Price (parcela fixa)', desc: 'Parcelas iguais do início ao fim. Mais previsível e fácil de planejar.', chip: 'Parcela fixa', chipIcon: CalendarClock, icon: Calculator, c: '#d946ef', from: '#f0abfc', to: '#c026d3', ring: 'ring-fuchsia-400/50', glow: 'shadow-[0_0_30px_-8px_rgba(217,70,239,.55)]', bg: 'linear-gradient(135deg,rgba(192,38,211,.22),rgba(76,29,149,.08) 70%)', first: r.price, last: r.price, total: r.priceTotal, juros: r.priceJuros, pj: pjPrice },
     { id: 'sac', title: 'SAC (parcela decrescente)', desc: 'Parcelas que diminuem ao longo do tempo. Menor custo total.', chip: 'Parcela decrescente', chipIcon: TrendingDown, icon: Layers, c: '#34d399', from: '#6ee7b7', to: '#10b981', ring: 'ring-emerald-400/50', glow: 'shadow-[0_0_30px_-8px_rgba(52,211,153,.5)]', bg: 'linear-gradient(135deg,rgba(16,185,129,.2),rgba(6,78,59,.08) 70%)', first: r.sacFirst, last: r.sacLast, total: r.sacTotal, juros: r.sacJuros, pj: pjSac },

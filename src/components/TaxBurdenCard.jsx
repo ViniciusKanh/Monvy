@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Landmark, ChevronRight, CheckCircle2, CircleDashed } from 'lucide-react';
 import { Card } from './ui';
 import { Reveal } from './Animated.jsx';
-import { formatCurrency, monthKey } from '../lib/utils.js';
+import { formatBRL as formatCurrency, monthKey } from '../lib/utils.js';
 import { Transaction, CreditCardTransaction, TaxLedger, FiscalNote, Payslip } from '../api/entities.js';
 import { iofForMonth, isIofText } from '../lib/cardTaxes.js';
 import { salaryFromPayslips } from '../lib/payslips.js';

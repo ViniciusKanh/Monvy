@@ -6,7 +6,7 @@ import { Markdown } from '../components/Markdown.jsx';
 import { Spinner } from '../components/ui';
 import { HeroTitle, Panel, Ring, GlowButton, TIP, pct1 } from '../components/kit.jsx';
 import { CalendarArt, BrainArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { combineExpenses } from '../lib/analytics.js';
 import { categoryIcon } from '../lib/categoryIcons.js';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
@@ -145,7 +145,7 @@ export default function SpendHeatmap() {
           <Panel tone="violet" title="Tendência por semana" icon={BarChart3} iconClass="text-sky-400" subtitle="Média mensal por semana do mês">
             <div style={{ height: 150 }}><ResponsiveContainer width="100%" height="100%"><AreaChart data={r.weeks} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <defs><linearGradient id="hmW" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a855f7" stopOpacity={0.5} /><stop offset="100%" stopColor="#a855f7" stopOpacity={0} /></linearGradient></defs>
-              <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} /><YAxis width={50} tick={{ fontSize: 10, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} tickFormatter={(v) => (v >= 1000 ? `R$ ${(v / 1000).toFixed(0)}k` : `R$ ${v}`)} />
+              <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} /><YAxis width={50} tick={{ fontSize: 10, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} tickFormatter={(v) => (v >= 1000 ? `${currencySymbol()} ${(v / 1000).toFixed(0)}k` : `${currencySymbol()} ${v}`)} />
               <Tooltip formatter={(v) => formatCurrency(v)} contentStyle={TIP} /><Area type="monotone" dataKey="v" stroke="#c084fc" strokeWidth={3} fill="url(#hmW)" dot={{ r: 3, fill: '#f5d0fe' }} /></AreaChart></ResponsiveContainer></div>
           </Panel>
           <Panel tone="violet" title="Dias mais intensos" icon={Flame} iconClass="text-pink-400">

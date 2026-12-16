@@ -8,7 +8,7 @@ import { LoadingScreen } from '../components/Splash.jsx';
 import { HeroTitle, MetricStrip, Metric, Gauge, Panel, Donut, Bar, KebabMenu, GlowButton, InsightsPanel, TIP, pct1 } from '../components/kit.jsx';
 import { CardArt, DocCheckArt } from '../components/art/PageArt.jsx';
 import { toast } from '../lib/toast.js';
-import { formatCurrency, todayIso } from '../lib/utils.js';
+import { formatCurrency, todayIso , currencySymbol } from '../lib/utils.js';
 import { analyzeCredit, subtiposDe, rulesFor, STATUS_META, INDEXERS, toMonthly, effectiveMonthly, BANK_PRESETS } from '../lib/credit.js';
 import { fetchMarketRate, amToAa } from '../lib/bcbRates.js';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -276,7 +276,7 @@ export default function Debts() {
         <div className="xl:col-span-4 space-y-5">
           <Panel title="Simulador de Empréstimo/Financiamento" icon={Calculator} iconClass="text-cyan-400" subtitle="Veja a parcela estimada e o custo total da operação." tone="violet">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Valor solicitado (R$)"><Input type="number" value={q.valor} onChange={(e) => setQ((s) => ({ ...s, valor: e.target.value }))} /></Field>
+              <Field label={`Valor solicitado (${currencySymbol()})`}><Input type="number" value={q.valor} onChange={(e) => setQ((s) => ({ ...s, valor: e.target.value }))} /></Field>
               <Field label="Juros (% a.m.)"><Input type="number" step="0.01" value={q.juros} onChange={(e) => setQ((s) => ({ ...s, juros: e.target.value }))} /></Field>
               <Field label="Prazo"><Select value={q.prazo} onChange={(e) => setQ((s) => ({ ...s, prazo: e.target.value }))}>{[6, 12, 18, 24, 36, 48, 60, 72].map((m) => <option key={m} value={m}>{m} meses</option>)}</Select></Field>
               <div className="rounded-xl ring-1 ring-fuchsia-400/60 bg-fuchsia-500/10 px-3 py-2 self-end">
@@ -300,7 +300,7 @@ export default function Debts() {
             <Field label="Tipo"><Select value={form.type} onChange={(e) => set('type', e.target.value)}>{TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}</Select></Field>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <Field label="Valor financiado (R$)"><Input type="number" step="0.01" value={form.principal} onChange={(e) => set('principal', e.target.value)} placeholder="0,00" /></Field>
+            <Field label={`Valor financiado (${currencySymbol()})`}><Input type="number" step="0.01" value={form.principal} onChange={(e) => set('principal', e.target.value)} placeholder="0,00" /></Field>
             <Field label="Juros (% a.m.)"><Input type="number" step="0.01" value={form.interest_rate} onChange={(e) => set('interest_rate', e.target.value)} /></Field>
             <Field label="Parcelas"><Input type="number" value={form.installments} onChange={(e) => set('installments', e.target.value)} /></Field>
           </div>
@@ -403,19 +403,19 @@ function CreditSimulator({ banks, rendaEstimada, outrasParcelas, qc }) {
           {subs.length > 0 && <Field label="Modalidade"><Select value={f.subtipo} onChange={(e) => set('subtipo', e.target.value)}>{subs.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</Select></Field>}
           {kindBanks.length > 0 && <Field label="Banco cadastrado"><Select defaultValue="" onChange={(e) => pickBank(e.target.value)}><option value="">Escolher taxa...</option>{kindBanks.map((b) => <option key={b.id} value={b.id}>{b.name} — {Number(b.rate_month).toFixed(2)}% a.m.</option>)}</Select></Field>}
           {isFin ? (<>
-            <Field label="Valor do bem (R$)"><Input type="number" value={f.valorBem} onChange={(e) => set('valorBem', e.target.value)} placeholder="0,00" /></Field>
-            <Field label="Entrada (R$)"><Input type="number" value={f.entrada} onChange={(e) => set('entrada', e.target.value)} placeholder="0,00" /></Field>
+            <Field label={`Valor do bem (${currencySymbol()})`}><Input type="number" value={f.valorBem} onChange={(e) => set('valorBem', e.target.value)} placeholder="0,00" /></Field>
+            <Field label={`Entrada (${currencySymbol()})`}><Input type="number" value={f.entrada} onChange={(e) => set('entrada', e.target.value)} placeholder="0,00" /></Field>
           </>) : (
-            <Field label="Valor do emprestimo (R$)"><Input type="number" value={f.valorEmprestimo} onChange={(e) => set('valorEmprestimo', e.target.value)} placeholder="0,00" /></Field>
+            <Field label={`Valor do emprestimo (${currencySymbol()})`}><Input type="number" value={f.valorEmprestimo} onChange={(e) => set('valorEmprestimo', e.target.value)} placeholder="0,00" /></Field>
           )}
-          {f.tipo === 'imovel' && <Field label="Usar FGTS (R$)"><Input type="number" value={f.fgts} onChange={(e) => set('fgts', e.target.value)} placeholder="0,00" /></Field>}
+          {f.tipo === 'imovel' && <Field label={`Usar FGTS (${currencySymbol()})`}><Input type="number" value={f.fgts} onChange={(e) => set('fgts', e.target.value)} placeholder="0,00" /></Field>}
           <Field label="Prazo (meses)"><Input type="number" value={f.prazo} onChange={(e) => set('prazo', e.target.value)} /></Field>
           <Field label="Juros base (% a.m.)"><Input type="number" step="0.001" value={f.taxaMes} onChange={(e) => set('taxaMes', e.target.value)} /></Field>
           <Field label="Indexador"><Select value={f.indexer} onChange={(e) => set('indexer', e.target.value)}>{Object.entries(INDEXERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></Field>
           {f.indexer !== 'prefixado' && <Field label={`${INDEXERS[f.indexer]?.label || 'Indexador'} estimado (% a.a.)`}><Input type="number" step="0.01" value={f.indexerAnnual} onChange={(e) => set('indexerAnnual', e.target.value)} placeholder={String(idxAnnualDefault)} /></Field>}
           <Field label="Sistema"><Select value={f.sistema} onChange={(e) => set('sistema', e.target.value)}><option value="price">Price (parcela fixa)</option><option value="sac">SAC (parcela decrescente)</option></Select></Field>
-          <Field label="Sua renda mensal (R$)"><Input type="number" value={f.rendaMensal} onChange={(e) => set('rendaMensal', e.target.value)} placeholder="0,00" /></Field>
-          <Field label="Outras parcelas/mês (R$)"><Input type="number" value={f.outrasParcelas} onChange={(e) => set('outrasParcelas', e.target.value)} placeholder="0,00" /></Field>
+          <Field label={`Sua renda mensal (${currencySymbol()})`}><Input type="number" value={f.rendaMensal} onChange={(e) => set('rendaMensal', e.target.value)} placeholder="0,00" /></Field>
+          <Field label={`Outras parcelas/mês (${currencySymbol()})`}><Input type="number" value={f.outrasParcelas} onChange={(e) => set('outrasParcelas', e.target.value)} placeholder="0,00" /></Field>
           {f.tipo === 'imovel' && <Field label="Sua idade (anos)"><Input type="number" value={f.idadeAnos} onChange={(e) => set('idadeAnos', e.target.value)} placeholder="ex: 35" /></Field>}
           {f.tipo === 'veiculo' && f.subtipo === 'usado' && <Field label="Idade do veículo (anos)"><Input type="number" value={f.idadeVeiculoAnos} onChange={(e) => set('idadeVeiculoAnos', e.target.value)} placeholder="ex: 5" /></Field>}
         </div>

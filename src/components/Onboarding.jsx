@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { currencySymbol } from '../lib/utils.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Account } from '../api/entities.js';
 import { LogoMark } from './Logo.jsx';
@@ -52,7 +53,7 @@ export function Onboarding({ onDone, name }) {
                   {TYPES.map((t) => <button key={t.v} type="button" onClick={() => setForm((f) => ({ ...f, account_type: t.v }))} className={`flex items-center gap-2 p-2.5 rounded-lg border text-sm ${form.account_type === t.v ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600' : 'border-[hsl(var(--border))] text-muted'}`}><t.icon className="w-4 h-4" /> {t.label}</button>)}
                 </div>
               </Field>
-              <Field label="Saldo atual (R$)"><Input type="number" step="0.01" value={form.initial_balance} onChange={(e) => setForm((f) => ({ ...f, initial_balance: e.target.value }))} placeholder="0,00" /></Field>
+              <Field label={`Saldo atual (${currencySymbol()})`}><Input type="number" step="0.01" value={form.initial_balance} onChange={(e) => setForm((f) => ({ ...f, initial_balance: e.target.value }))} placeholder="0,00" /></Field>
               <Field label="Cor"><div className="flex gap-2">{COLORS.map((c) => <button key={c} type="button" onClick={() => setForm((f) => ({ ...f, color: c }))} className={`w-8 h-8 rounded-full border-2 ${form.color === c ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}`} style={{ background: c }} />)}</div></Field>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={finish}>Pular</Button>

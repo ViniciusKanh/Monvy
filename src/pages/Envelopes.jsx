@@ -5,7 +5,7 @@ import { Transaction, Category, CreditCardTransaction } from '../api/entities.js
 import { Input, Select, Spinner, Modal, Button, Field } from '../components/ui';
 import { HeroTitle, MetricStrip, Metric, Gauge, Panel, Donut, Bar, KebabMenu, GlowButton, InsightsPanel, TIP, pct1 } from '../components/kit.jsx';
 import { EnvelopesArt } from '../components/art/PageArt.jsx';
-import { formatCurrency, monthLabel } from '../lib/utils.js';
+import { formatCurrency, monthLabel , currencySymbol } from '../lib/utils.js';
 import { combineExpenses } from '../lib/analytics.js';
 import { categoryIcon } from '../lib/categoryIcons.js';
 import { BarChart, Bar as RBar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
@@ -139,7 +139,7 @@ export default function Envelopes() {
         <p className="flex items-center gap-2 flex-wrap"><Mail className="w-5 h-5 text-cyan-400" /><b className="font-display text-lg">Novo envelope</b><span className="text-xs px-2 py-0.5 rounded-md ring-1 ring-[hsl(var(--border))] text-muted">{monthLabel(mk)}</span><span className="text-sm text-muted">Crie um novo envelope para controlar um tipo de gasto.</span></p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-[1.2fr_.9fr_1.3fr_1.15fr_auto] gap-3 items-end mt-3">
           <Field label="Nome do envelope"><div className="relative"><Tag className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" /><Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Alimentação" className="!pl-9" /></div></Field>
-          <Field label="Limite por mês (R$)"><Input type="number" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="R$ 0,00" /></Field>
+          <Field label={`Limite por mês (${currencySymbol()})`}><Input type="number" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder={`${currencySymbol()} 0,00`} /></Field>
           <Field label="Categoria (auto-conta os gastos)"><Select value={catId} onChange={(e) => { setCatId(e.target.value); const c = catMap[e.target.value]; if (c?.color) setCor(c.color); if (c && !nome) setNome(c.name); }}><option value="">Sem vínculo (manual)</option>{categories.filter((c) => c.type === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label="Cor do envelope"><div className="flex flex-wrap gap-1.5 py-2.5">{PALETTE.map((c) => <button key={c} type="button" onClick={() => setCor(c)} aria-label={`Cor ${c}`} className={`w-5 h-5 rounded-full transition ${cor === c ? 'ring-2 ring-offset-2 ring-offset-[hsl(var(--card))] ring-white scale-110' : ''}`} style={{ background: c }} />)}</div></Field>
           <GlowButton tone="aurora" onClick={addEnv} className="py-2.5 px-6 justify-center" disabled={!nome.trim() || !n(limite)}><Plus className="w-4 h-4" />Criar envelope</GlowButton>
@@ -223,8 +223,8 @@ export default function Envelopes() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title="Editar envelope" footer={<><Button variant="outline" onClick={() => setEdit(null)}>Cancelar</Button><GlowButton tone="aurora" onClick={() => { updEnv(edit.id, { ...(edit.source === 'budget' ? {} : { nome: edit.nome }), limite: edit.limite, color: edit.color, ...(edit.manual ? { gastoManual: edit.gastoManual } : {}) }); setEdit(null); }}>Salvar</GlowButton></>}>
         {edit && <div className="space-y-3">
           {edit.source !== 'budget' && <Field label="Nome"><Input value={edit.nome} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} /></Field>}
-          <Field label="Limite por mês (R$)"><Input type="number" value={edit.limite} onChange={(e) => setEdit({ ...edit, limite: e.target.value })} /></Field>
-          {edit.manual && <Field label="Gasto do mês (manual, R$)"><Input type="number" value={edit.gastoManual} onChange={(e) => setEdit({ ...edit, gastoManual: e.target.value })} /></Field>}
+          <Field label={`Limite por mês (${currencySymbol()})`}><Input type="number" value={edit.limite} onChange={(e) => setEdit({ ...edit, limite: e.target.value })} /></Field>
+          {edit.manual && <Field label={`Gasto do mês (manual, ${currencySymbol()})`}><Input type="number" value={edit.gastoManual} onChange={(e) => setEdit({ ...edit, gastoManual: e.target.value })} /></Field>}
           <Field label="Cor"><div className="flex gap-2">{PALETTE.map((c) => <button key={c} type="button" onClick={() => setEdit({ ...edit, color: c })} className={`w-7 h-7 rounded-full ${edit.color === c ? 'ring-2 ring-offset-2 ring-offset-[hsl(var(--card))] ring-white' : ''}`} style={{ background: c }} />)}</div></Field>
         </div>}
       </Modal>

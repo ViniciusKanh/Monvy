@@ -5,7 +5,7 @@ import { Debt, Transaction } from '../api/entities.js';
 import { Input, Field, Select, Spinner } from '../components/ui';
 import { HeroTitle, MetricStrip, Metric, Panel, GlowButton, InsightsPanel, TIP, pct1 } from '../components/kit.jsx';
 import { ChecklistArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import {
   Landmark, Coins, CalendarDays, Hourglass, TrendingUp, TrendingDown, Target, Mountain, ChevronRight, Calculator, Play, ArrowRight, Zap, Trophy,
@@ -148,7 +148,7 @@ export default function DebtPayoff() {
             </section>
           ) : (
             <Panel title="Ordem de quitação" icon={Target} iconClass="text-fuchsia-400" subtitle={`Método ${strategy === 'avalanche' ? 'Avalanche' : 'Bola de Neve'} • pague todas as parcelas e jogue o extra na dívida em foco`} className="h-full" action={
-              <label className="text-xs text-muted flex items-center gap-2">Extra/mês<input type="number" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="R$ 0,00" className="w-28 rounded-lg ring-1 ring-[hsl(var(--border))] bg-transparent px-2 py-1.5 text-sm text-[hsl(var(--text))] outline-none focus:ring-fuchsia-400" /></label>}>
+              <label className="text-xs text-muted flex items-center gap-2">Extra/mês<input type="number" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={`${currencySymbol()} 0,00`} className="w-28 rounded-lg ring-1 ring-[hsl(var(--border))] bg-transparent px-2 py-1.5 text-sm text-[hsl(var(--text))] outline-none focus:ring-fuchsia-400" /></label>}>
               <div className="space-y-2.5">
                 {chosen.order.map((id, k) => { const d = open.find((x) => x.id === id); const m = chosen.payoff[id]; return (
                   <div key={id} className={`flex items-center gap-3 rounded-2xl ring-1 px-3 py-2.5 ${k === 0 ? 'ring-fuchsia-400/60 bg-fuchsia-500/10' : 'ring-[hsl(var(--border))]'}`}>
@@ -162,7 +162,7 @@ export default function DebtPayoff() {
                   <LineChart data={chart} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                     <XAxis dataKey="m" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}m`} minTickGap={24} />
-                    <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={60} tickFormatter={(v) => (v >= 1000 ? `R$ ${(v / 1000).toFixed(0)}k` : `R$ ${v}`)} />
+                    <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={60} tickFormatter={(v) => (v >= 1000 ? `${currencySymbol()} ${(v / 1000).toFixed(0)}k` : `${currencySymbol()} ${v}`)} />
                     <Tooltip formatter={(v) => formatCurrency(v)} labelFormatter={(l) => `Mês ${l}`} contentStyle={TIP} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Line type="monotone" dataKey="Bola de Neve" stroke="#22d3ee" strokeWidth={strategy === 'snowball' ? 3 : 1.5} dot={false} strokeDasharray={strategy === 'snowball' ? undefined : '5 4'} />

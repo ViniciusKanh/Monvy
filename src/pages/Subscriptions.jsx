@@ -7,7 +7,7 @@ import { Button, Input, Field, Modal, Textarea, Spinner } from '../components/ui
 import { AnimatedValue } from '../components/Animated.jsx';
 import { HeroTitle, Panel, Donut, DeltaChip, GlowButton, TIP, pct1 } from '../components/kit.jsx';
 import { AppsArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Plus, RefreshCw, Pencil, Trash2, CalendarDays, AlertTriangle, Layers, Search, FileText, Sparkles, ArrowRight, Brain, LayoutGrid, List, Check, PauseCircle, PlayCircle, CircleDot, TrendingUp, ChevronDown } from 'lucide-react';
 
@@ -167,7 +167,7 @@ export default function Subscriptions() {
               <LineChart data={evolution} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => `R$ ${Math.round(v)}`} domain={['auto', 'auto']} />
+                <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => `${currencySymbol()} ${Math.round(v)}`} domain={['auto', 'auto']} />
                 <Tooltip formatter={(v) => [formatCurrency(v), 'Custo mensal']} contentStyle={TIP} />
                 <Line type="monotone" dataKey="v" stroke="#a855f7" strokeWidth={3} dot={{ r: 4, fill: '#e9d5ff', stroke: '#a855f7' }} activeDot={{ r: 6 }} style={{ filter: 'drop-shadow(0 0 6px rgba(168,85,247,.6))' }} />
               </LineChart>
@@ -241,7 +241,7 @@ export default function Subscriptions() {
             <Field label="Cor"><input type="color" value={form.color} onChange={(e) => set('color', e.target.value)} className="w-full h-10 rounded-lg border border-[hsl(var(--border))]" /></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Valor mensal (R$)"><Input type="number" step="0.01" required value={form.amount} onChange={(e) => set('amount', e.target.value)} placeholder="0,00" /></Field>
+            <Field label={`Valor mensal (${currencySymbol()})`}><Input type="number" step="0.01" required value={form.amount} onChange={(e) => set('amount', e.target.value)} placeholder="0,00" /></Field>
             <Field label="Dia de renovação"><Input type="number" min="1" max="31" value={form.renewal_day} onChange={(e) => set('renewal_day', e.target.value)} /></Field>
           </div>
           <Field label="Frequência de uso">

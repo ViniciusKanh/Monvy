@@ -7,7 +7,7 @@ import { Spinner, Modal, Button } from '../components/ui';
 import { AnimatedValue } from '../components/Animated.jsx';
 import { HeroTitle, Panel, Donut, DeltaChip, TIP, pct1 } from '../components/kit.jsx';
 import { AntArt } from '../components/art/PageArt.jsx';
-import { formatCurrency } from '../lib/utils.js';
+import { formatCurrency , currencySymbol } from '../lib/utils.js';
 import { combineExpenses, detectSubscriptions } from '../lib/analytics.js';
 import { categoryIcon } from '../lib/categoryIcons.js';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceDot } from 'recharts';
@@ -99,14 +99,14 @@ export default function SmallSpends() {
         <Kpi icon={ShoppingCart} c="#a855f7" label="Total (3 meses)" right={<DeltaChip v={delta} invert />}><p className="font-display text-2xl font-bold">{formatCurrency(r.total)}</p></Kpi>
         <Kpi icon={ShoppingBag} c="#38bdf8" label="Pequenas compras" right={<svg viewBox="0 0 40 30" className="w-10 h-8" aria-hidden="true">{[0, 1, 2, 3].map((i) => <rect key={i} x={i * 10} y={30 - (8 + i * 7)} width="7" height={8 + i * 7} rx="1.5" fill="#22d3ee" />)}</svg>}><p className="font-display text-2xl font-bold">{r.count}</p></Kpi>
         <Kpi icon={Layers} c="#818cf8" label="Grupos recorrentes"><p className="font-display text-2xl font-bold">{r.lista.length}</p></Kpi>
-        <Kpi icon={Target} c="#22d3ee" label="Compras até (R$)"><input type="number" min="1" value={teto} onChange={(e) => setTeto(e.target.value)} aria-label="Valor máximo de uma pequena compra" className="font-display text-2xl font-bold bg-transparent w-24 outline-none border-b border-dashed border-[hsl(var(--border))] focus:border-cyan-400" /><p className="text-[11px] text-muted">Compras pequenas que aparecem 3+ vezes nos últimos 3 meses.</p></Kpi>
+        <Kpi icon={Target} c="#22d3ee" label={`Compras até (${currencySymbol()})`}><input type="number" min="1" value={teto} onChange={(e) => setTeto(e.target.value)} aria-label="Valor máximo de uma pequena compra" className="font-display text-2xl font-bold bg-transparent w-24 outline-none border-b border-dashed border-[hsl(var(--border))] focus:border-cyan-400" /><p className="text-[11px] text-muted">Compras pequenas que aparecem 3+ vezes nos últimos 3 meses.</p></Kpi>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <Panel className="xl:col-span-4" tone="violet" title="Evolução das formigas" icon={TrendingUp} iconClass="text-violet-400" subtitle="Total de pequenos gastos recorrentes (mensal)">
           <div style={{ height: 210 }}><ResponsiveContainer width="100%" height="100%"><AreaChart data={r.evo} margin={{ top: 34, right: 16, left: 0, bottom: 0 }}>
             <defs><linearGradient id="ssA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a855f7" stopOpacity={0.55} /><stop offset="100%" stopColor="#a855f7" stopOpacity={0.02} /></linearGradient></defs>
-            <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} /><YAxis width={52} tick={{ fontSize: 10, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$ ${Math.round(v)}`} />
+            <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} /><YAxis width={52} tick={{ fontSize: 10, fill: 'hsl(var(--muted))' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${currencySymbol()} ${Math.round(v)}`} />
             <Tooltip formatter={(v) => formatCurrency(v)} contentStyle={TIP} />
             <Area type="monotone" dataKey="v" stroke="#c084fc" strokeWidth={3} fill="url(#ssA)" dot={{ r: 3, fill: '#f5d0fe' }} />
             {last && <ReferenceDot x={last.name} y={last.v} r={6} fill="#fff" stroke="#a855f7" strokeWidth={3} label={{ value: formatCurrency(last.v), position: 'top', fill: 'hsl(var(--text))', fontSize: 11, fontWeight: 700 }} />}

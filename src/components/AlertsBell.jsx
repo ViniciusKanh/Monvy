@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
+import { formatCurrency } from '../lib/utils.js';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Transaction, CreditCardInvoice, Subscription, Category, Account, Notification } from '../api/entities.js';
@@ -14,7 +15,7 @@ async function fetchFx() {
   if (!r.ok) throw new Error('fx');
   return r.json();
 }
-const fmtBRL = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtBRL = (v) => formatCurrency(v); // moeda do app
 const SEV = { danger: 'text-rose-500 bg-rose-500/10', warn: 'text-amber-500 bg-amber-500/10', info: 'text-sky-500 bg-sky-500/10' };
 
 export function AlertsBell({ dark }) {

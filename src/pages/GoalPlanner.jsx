@@ -6,7 +6,7 @@ import { Input, Select } from '../components/ui';
 import { AnimatedValue } from '../components/Animated.jsx';
 import { HeroTitle, Panel, GlowButton, InsightsPanel, TIP } from '../components/kit.jsx';
 import { MountainArt, PiggyArt, TargetArt } from '../components/art/PageArt.jsx';
-import { formatCurrency, todayIso } from '../lib/utils.js';
+import { formatCurrency, todayIso , currencySymbol } from '../lib/utils.js';
 import { toast } from '../lib/toast.js';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot } from 'recharts';
 import {
@@ -86,7 +86,7 @@ export default function GoalPlanner() {
 
   const insights = [
     { tone: 'violet', icon: Target, title: `Rendimento de ${fmtPct(n(taxa))}`, text: n(taxa) > 0 ? `Gera ${formatCurrency(r.juros)} de juros no período — ${r.final > 0 ? Math.round((r.juros / r.final) * 100) : 0}% do valor final.` : 'Sem rendimento, todo o valor sai dos seus aportes.' },
-    ganho != null && ganho > 0 && { tone: 'pink', icon: BarChart3, title: 'Aumente seu aporte em +R$ 100,00', text: `Você pode antecipar a conquista em ~${ganho} ${ganho === 1 ? 'mês' : 'meses'}.` },
+    ganho != null && ganho > 0 && { tone: 'pink', icon: BarChart3, title: `Aumente seu aporte em +${currencySymbol()} 100,00`, text: `Você pode antecipar a conquista em ~${ganho} ${ganho === 1 ? 'mês' : 'meses'}.` },
     sobra > 0 && { tone: r.pmt <= sobra ? 'emerald' : 'amber', icon: Wallet, title: r.pmt <= sobra ? 'Cabe na sua sobra média' : 'Acima da sua sobra média', text: `Sua sobra média dos últimos 3 meses é ${formatCurrency(sobra)}/mês; o plano pede ${formatCurrency(r.pmt)}/mês.` },
     { tone: 'sky', icon: Shield, title: 'Transforme o plano em meta', text: 'Acompanhe os depósitos e o progresso na tela de Metas.', onClick: () => saveGoal.mutate() },
   ];
@@ -117,9 +117,9 @@ export default function GoalPlanner() {
                 <span className="flex items-center gap-1.5 text-sm text-muted mb-1.5"><Target className="w-4 h-4 text-fuchsia-400" />Tipo de objetivo</span>
                 <div className="relative"><K.icon className="w-4 h-4 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" /><Select value={kind} onChange={(e) => setKind(e.target.value)} className="!pl-9 !text-base font-semibold">{KINDS.map((k) => <option key={k.v} value={k.v}>{k.label}</option>)}</Select></div>
               </label>
-              <Num label="Valor do objetivo (R$)" icon={Coins} value={alvo} onChange={setAlvo} />
-              <Num label="Já guardado (R$)" icon={PiggyBank} value={inicial} onChange={setInicial} />
-              {modo === 'aporte' ? <Num label="Prazo (meses)" icon={CalendarDays} value={prazo} onChange={setPrazo} /> : <Num label="Aporte (R$/mês)" icon={CalendarDays} value={aporte} onChange={setAporte} />}
+              <Num label={`Valor do objetivo (${currencySymbol()})`} icon={Coins} value={alvo} onChange={setAlvo} />
+              <Num label={`Já guardado (${currencySymbol()})`} icon={PiggyBank} value={inicial} onChange={setInicial} />
+              {modo === 'aporte' ? <Num label="Prazo (meses)" icon={CalendarDays} value={prazo} onChange={setPrazo} /> : <Num label={`Aporte (${currencySymbol()}/mês)`} icon={CalendarDays} value={aporte} onChange={setAporte} />}
               <Num label="Rendimento % a.m." icon={Percent} value={taxa} onChange={setTaxa} step="0.01" />
             </div>
             <p className="text-xs text-muted mt-3 flex items-center gap-1.5"><Info className="w-3.5 h-3.5" />Dica: ~0,8% a.m. é uma estimativa conservadora para renda fixa. Deixe 0 para uma poupança simples sem rendimento.</p>

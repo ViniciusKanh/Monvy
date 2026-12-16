@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, NavLink } from 'react-router-dom';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { Account } from '../api/entities.js';
@@ -21,7 +21,7 @@ import { UsageEvent } from '../api/entities.js';
 import { OnboardingWizard } from '../components/OnboardingWizard.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { LayoutDashboard, Wallet, CreditCard, ArrowLeftRight, Tags } from 'lucide-react';
-import { cn } from '../lib/utils.js';
+import { cn, getCurrency, setAppCurrency, subscribeCurrency } from '../lib/utils.js';
 
 function currentIcon(pathname) {
   for (const g of NAV_GROUPS) { const it = g.items.find((i) => i.path === pathname); if (it) return it.icon; }
@@ -38,6 +38,7 @@ function currentNavKey(pathname) {
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const currency = useSyncExternalStore(subscribeCurrency, getCurrency); // re-renderiza as telas ao trocar a moeda
   // sidebar recolhível (desktop) — lembra a preferência; atalho Ctrl+B
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('monvy_sidebar_collapsed') === '1'; } catch { return false; } });
   const toggleSidebar = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem('monvy_sidebar_collapsed', n ? '1' : '0'); } catch { /* */ } return n; });
@@ -73,6 +74,8 @@ export function AppLayout() {
       qc.setQueryData(['subscriptions'], b.subscriptions);
       qc.setQueryData(['safes'], b.safes);
       qc.setQueryData(['appsettings'], b.settings);
+      const st = Array.isArray(b.settings) ? b.settings[0] : b.settings;
+      if (st?.currency) setAppCurrency(st.currency); // moeda escolhida em Configurações vale para o app todo
       setRateCampaign(b.rateCampaign || null);
     }).catch(() => {});
     return () => { active = false; };
@@ -160,7 +163,7 @@ export function AppLayout() {
         </header>
 
         <main className={`flex-1 p-3 sm:p-5 pb-32 lg:pb-6 w-full mx-auto overflow-x-hidden ${isWide ? 'lg:px-5 lg:pt-4 max-w-[2000px]' : 'lg:p-8 lg:pb-8 max-w-[1400px]'}`}>
-          <ErrorBoundary routeKey={location.pathname}><Outlet /></ErrorBoundary>
+          <ErrorBoundary routeKey={location.pathname}><Outlet key={currency} /></ErrorBoundary>
         </main>
         <OnboardingWizard />
 

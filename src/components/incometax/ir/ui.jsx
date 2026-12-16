@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Info, CheckCircle2, AlertTriangle, Clock, Ban } from 'lucide-react';
-import { formatCurrency } from '../../../lib/utils.js';
+import { formatBRL as formatCurrency } from '../../../lib/utils.js';
 
 export const money = (v) => formatCurrency(Number(v) || 0);
 export const moneyC = (c) => formatCurrency((Number(c) || 0) / 100);
