@@ -431,3 +431,46 @@ export function seasonalForecast(transactions, targetDate) {
   const inc = forKey('inc'), exp = forKey('exp');
   return { inc, exp, net: inc - exp, seasonal: true };
 }
+
+// ---------------------------------------------------------------------------
+// Base limpa para Inteligência, Saúde Financeira, Score e Comportamento.
+// Corrige o que fazia "entrar mais dinheiro" do que de fato entrou:
+//  • transferências entre contas não são receita nem despesa;
+//  • lançamentos futuros (agendados/recorrência) não contam antes da data;
+//  • estorno/reembolso/devolução abate a despesa em vez de virar receita;
+//    resgate, empréstimo recebido e saque não são renda;
+//  • pagamento de fatura não é contado junto com as compras do cartão (dupla contagem);
+//  • compras no cartão entram na data da compra (parcelas no mês da parcela).
+// ---------------------------------------------------------------------------
+const NAO_RENDA = /transfer[eê]ncia|resgate|empr[eé]stimo|saque|aporte entre|devolu[cç][aã]o de empr/i;
+const ABATE_GASTO = /estorno|reembolso|devolu[cç][aã]o|cashback|cr[eé]dito de/i;
+const PAGTO_FATURA = /pagamento\s+(d[ae]\s+)?fatura|pagto\.?\s*fatura|fatura\s+(do\s+)?cart[aã]o|cart[aã]o de cr[eé]dito/i;
+export function analysisTransactions(transactions = [], cardTxs = [], categories = []) {
+  const today = new Date().toISOString().slice(0, 10);
+  const cat = Object.fromEntries((categories || []).map((c) => [c.id, c.name || '']));
+  const hasCard = (cardTxs || []).length > 0;
+  const skipped = { futuros: 0, transferencias: 0, faturas: 0, naoRenda: 0, estornos: 0, valorFuturo: 0, valorFaturas: 0, valorNaoRenda: 0 };
+  const tx = [];
+  for (const t of transactions || []) {
+    const date = String(t.date || '').slice(0, 10);
+    const amt = num(t.amount);
+    const text = `${t.description || ''} ${cat[t.category_id] || ''}`;
+    if (t.type === 'transfer') { skipped.transferencias++; continue; }
+    if (date > today) { skipped.futuros++; skipped.valorFuturo += amt; continue; }
+    if (t.type === 'income') {
+      if (ABATE_GASTO.test(text)) { skipped.estornos++; tx.push({ ...t, type: 'expense', amount: -Math.abs(amt), _refund: true }); continue; }
+      if (NAO_RENDA.test(text)) { skipped.naoRenda++; skipped.valorNaoRenda += amt; continue; }
+    }
+    if (t.type === 'expense' && hasCard && PAGTO_FATURA.test(text)) { skipped.faturas++; skipped.valorFaturas += amt; continue; }
+    tx.push(t);
+  }
+  for (const t of cardTxs || []) {
+    const amt = num(t.amount);
+    if (!amt) continue;
+    const inst = Number(t.installment_current) || 1;
+    const date = inst > 1 && t.competence_month ? `${t.competence_month}-15` : String(t.date || (t.competence_month ? `${t.competence_month}-15` : '')).slice(0, 10);
+    if (!date || date > today) continue;
+    tx.push({ id: 'cc-' + t.id, type: 'expense', amount: amt, date, category_id: t.category_id || null, description: t.description || 'Cartão de crédito', status: 'completed', _card: true, _refund: amt < 0 });
+  }
+  return { tx, skipped };
+}

@@ -7,7 +7,7 @@ import { Spinner } from '../components/ui';
 import { HeroTitle, Panel, GlowButton, TIP, pct1 } from '../components/kit.jsx';
 import { HabitsArt, ChecklistArt } from '../components/art/PageArt.jsx';
 import { formatCurrency, monthKey } from '../lib/utils.js';
-import { lastMonths, weekdaySpending, behaviorProfile, combineExpenses, detectSubscriptions } from '../lib/analytics.js';
+import { lastMonths, weekdaySpending, behaviorProfile, combineExpenses, analysisTransactions, detectSubscriptions } from '../lib/analytics.js';
 import { categoryIcon } from '../lib/categoryIcons.js';
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, BarChart, Bar, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { ShieldCheck, Activity, BarChart3, Lightbulb, ChevronRight, Brain, Sparkles, Cpu, ShoppingBag, Target, PiggyBank, CalendarDays, Zap, Flag, Layers, Gamepad2, Utensils, Rocket, TrendingUp, Equal, ArrowUp, ArrowDown, ChevronsRight } from 'lucide-react';
@@ -29,7 +29,7 @@ export default function BehavioralAnalysis() {
   const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
 
   const months = useMemo(() => lastMonths(6), []);
-  const tx = useMemo(() => combineExpenses(transactions, cardTxs), [transactions, cardTxs]);
+  const tx = useMemo(() => analysisTransactions(transactions, cardTxs, categories).tx, [transactions, cardTxs, categories]);
   const wd = useMemo(() => weekdaySpending(tx, null), [tx]);
   const b = useMemo(() => behaviorProfile({ transactions: tx, months, catMap }), [tx, months, catMap]);
   // janela anterior (mesmos 6 meses, terminando no mês passado) para medir a evolução em p.p.

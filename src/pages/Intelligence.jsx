@@ -8,7 +8,7 @@ import { AnimatedValue } from '../components/Animated.jsx';
 import { HeroTitle, Panel, Donut, DeltaChip, GlowButton, TIP, pct1 } from '../components/kit.jsx';
 import { BrainArt, ChipArt } from '../components/art/PageArt.jsx';
 import { formatCurrency, monthKey } from '../lib/utils.js';
-import { lastMonths, monthlySeries, monthTotals, categoryBreakdown, weekdaySpending, seasonalForecast, detectAnomalies, detectPriceHikes, groupByDescription, combineExpenses, categoryTrends } from '../lib/analytics.js';
+import { lastMonths, monthlySeries, monthTotals, categoryBreakdown, weekdaySpending, seasonalForecast, detectAnomalies, detectPriceHikes, groupByDescription, combineExpenses, categoryTrends, analysisTransactions } from '../lib/analytics.js';
 import { BarChart, Bar, Cell, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import {
   Brain, TrendingUp, TrendingDown, Wallet, Target, AlertTriangle, CreditCard, Lightbulb, CalendarDays, Trophy, Coins, Briefcase, Layers, ArrowRight, Sparkles, Cpu, ShoppingBag,
@@ -31,7 +31,8 @@ export default function Intelligence() {
   const [aiOpen, setAiOpen] = useState(true);
 
   const months = useMemo(() => lastMonths(6), []);
-  const tx = useMemo(() => combineExpenses(transactions, cardTxs), [transactions, cardTxs]);
+  const base = useMemo(() => analysisTransactions(transactions, cardTxs, categories), [transactions, cardTxs, categories]);
+  const tx = base.tx;
   const series = useMemo(() => monthlySeries(tx, months), [tx, months]);
   const cur = useMemo(() => monthTotals(tx, mk), [tx, mk]);
   const prev = series[series.length - 2] || { inc: 0, exp: 0 };
@@ -43,7 +44,7 @@ export default function Intelligence() {
   const hikes = useMemo(() => detectPriceHikes(tx), [tx]);
   const trends = useMemo(() => categoryTrends(tx, months, catMap), [tx, months, catMap]);
   const merchants = useMemo(() => groupByDescription(tx, 'expense', 50), [tx]);
-  const incomeSources = useMemo(() => groupByDescription(transactions, 'income', 20), [transactions]);
+  const incomeSources = useMemo(() => groupByDescription(tx, 'income', 20), [tx]);
   const incomeTotal = incomeSources.reduce((s, x) => s + x.value, 0);
   const trendTotal = trends.reduce((s, t) => s + t.avg, 0);
   const wdMax = wd.reduce((a, b) => (b.value > a.value ? b : a), wd[0] || { value: 0 });
@@ -78,6 +79,9 @@ export default function Intelligence() {
       <HeroTitle icon={Brain} lead="Central de Inteligência" accent="" iconClass="text-sky-400" subtitle="Insights, anomalias e previsões automáticas (contas + cartão) — 100% local"
         art={<BrainArt className="w-[400px] h-40 xl:mr-[260px]" />}
         actions={<GlowButton tone="sky" onClick={() => { setAiOpen(true); ai.gerar(); }} disabled={ai.busy} className="py-2.5 px-5">{ai.busy ? <Spinner className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}{ai.data ? 'Analisar de novo' : 'Analisar com IA'}</GlowButton>} />
+      {(base.skipped.futuros + base.skipped.transferencias + base.skipped.faturas + base.skipped.naoRenda + base.skipped.estornos) > 0 && (
+        <p className="text-xs text-muted rounded-xl ring-1 ring-[hsl(var(--border))] px-3 py-2">Base da análise: {[base.skipped.transferencias && `${base.skipped.transferencias} transferência(s) entre contas`, base.skipped.futuros && `${base.skipped.futuros} lançamento(s) futuro(s)`, base.skipped.faturas && `${base.skipped.faturas} pagamento(s) de fatura (as compras do cartão já contam)`, base.skipped.naoRenda && `${base.skipped.naoRenda} resgate(s)/empréstimo(s)`, base.skipped.estornos && `${base.skipped.estornos} estorno(s)/reembolso(s) abatido(s) das despesas`].filter(Boolean).join(' · ')} — não contam como renda ou gasto.</p>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Kpi icon={TrendingUp} label="Receita do mês" value={<AnimatedValue value={cur.inc} format={formatCurrency} />} chip={<DeltaChip v={delta(cur.inc, prev.inc)} />} sub={delta(cur.inc, prev.inc) != null ? 'vs. mês anterior' : null} cls="ring-teal-400/50 text-teal-400 [&_p]:text-[hsl(var(--text))] [&_p.text-muted]:text-[hsl(var(--muted))]" />

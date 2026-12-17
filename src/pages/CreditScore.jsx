@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Transaction, Account, CreditCardTransaction, Debt } from '../api/entities.js';
+import { Transaction, Account, CreditCardTransaction, Debt , Category } from '../api/entities.js';
 import { useAiAnalysis } from '../components/AiInsight.jsx';
 import { Markdown } from '../components/Markdown.jsx';
 import { Spinner } from '../components/ui';
 import { HeroTitle, Panel, GlowButton, TIP } from '../components/kit.jsx';
 import { ShieldArt } from '../components/art/PageArt.jsx';
 import { formatCurrency } from '../lib/utils.js';
-import { combineExpenses } from '../lib/analytics.js';
+import { analysisTransactions } from '../lib/analytics.js';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceDot } from 'recharts';
 import { Gauge, TrendingUp, ShieldCheck, Scale, Activity, Info, Sparkles, Cpu, Brain, Zap, CalendarDays, Target, Star, Calculator, BarChart3, CheckCircle2, Circle, Lock, Check, ArrowRight, ArrowUp } from 'lucide-react';
 
@@ -39,11 +39,12 @@ export default function CreditScore() {
   const { data: accounts = [] } = useQuery({ queryKey: ['accounts'], queryFn: () => Account.list() });
   const { data: cardTxs = [] } = useQuery({ queryKey: ['cardtx'], queryFn: () => CreditCardTransaction.list() });
   const { data: debts = [] } = useQuery({ queryKey: ['debts'], queryFn: () => Debt.list() });
+  const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: () => Category.list() });
   const ai = useAiAnalysis({ storageKey: 'creditscore', agentFocus: 'crédito', prompt: 'Com base na minha renda, reserva, comprometimento e taxa de poupança, dê 3 recomendações práticas e priorizadas para melhorar meu score de crédito estimado. Seja direto, em tópicos curtos.' });
   const [dividaManual, setDividaManual] = useState('');
   const [simReserve, setSimReserve] = useState(null);
 
-  const tx = useMemo(() => combineExpenses(transactions, cardTxs), [transactions, cardTxs]);
+  const tx = useMemo(() => analysisTransactions(transactions, cardTxs, categories).tx, [transactions, cardTxs, categories]);
   const balance = accounts.reduce((s, a) => s + n(a.current_balance ?? a.balance ?? a.initial_balance), 0);
   const dividaAuto = debts.filter((d) => n(d.installments) > n(d.paid_installments)).reduce((s, d) => s + n(d.installment_amount), 0);
   const divida = dividaManual !== '' ? n(dividaManual) : dividaAuto;

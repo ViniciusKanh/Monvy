@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -681,26 +682,38 @@ const PILL = {
 };
 function Pill({ c, children }) { return <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ring-1 whitespace-nowrap ${PILL[c]}`}>{children}</span>; }
 
+// Menu de ações da linha: abre num portal com posição fixa (nunca fica atrás da
+// linha de baixo nem é cortado pela tabela) e sobe quando não cabe embaixo.
 function RowMenu({ items }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+  const btn = useRef(null); const menu = useRef(null);
+  const close = () => setPos(null);
+  const place = () => {
+    const r = btn.current?.getBoundingClientRect(); if (!r) return null;
+    if (r.bottom < 0 || r.top > window.innerHeight) return null; // botão saiu da tela
+    const h = items.length * 38 + 10; const w = 184;
+    const up = r.bottom + h + 8 > window.innerHeight && r.top - h - 8 > 0;
+    return { top: up ? r.top - h - 4 : r.bottom + 4, left: Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) };
+  };
+  const toggle = (e) => { e.stopPropagation(); setPos((p) => (p ? null : place())); };
   useEffect(() => {
-    if (!open) return;
-    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
-  }, [open]);
+    if (!pos) return undefined;
+    const out = (e) => { if (!menu.current?.contains(e.target) && !btn.current?.contains(e.target)) close(); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    const follow = () => setPos(place()); // acompanha a rolagem em vez de fechar sozinho
+    window.addEventListener('mousedown', out); window.addEventListener('keydown', esc);
+    window.addEventListener('scroll', follow, true); window.addEventListener('resize', follow);
+    return () => { window.removeEventListener('mousedown', out); window.removeEventListener('keydown', esc); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow); };
+  }, [!!pos]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="relative shrink-0" ref={ref}>
-      <button onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} aria-label="Ações do lançamento" aria-haspopup="menu" aria-expanded={open} className="p-1.5 rounded-lg text-muted hover:text-[hsl(var(--text))] hover:bg-black/5 dark:hover:bg-white/10"><MoreVertical className="w-4 h-4" /></button>
-      {open && (
-        <div role="menu" className="absolute right-0 top-full mt-1 z-30 min-w-[11rem] rounded-xl bg-[hsl(var(--card))] border border-[hsl(var(--border))] shadow-xl p-1">
+    <div className="shrink-0">
+      <button ref={btn} onClick={toggle} aria-label="Ações do lançamento" aria-haspopup="menu" aria-expanded={!!pos} className="p-1.5 rounded-lg text-muted hover:text-[hsl(var(--text))] hover:bg-black/5 dark:hover:bg-white/10"><MoreVertical className="w-4 h-4" /></button>
+      {pos && createPortal(
+        <div ref={menu} role="menu" style={{ position: 'fixed', top: pos.top, left: pos.left, width: 184 }} className="z-[80] rounded-xl bg-[hsl(var(--card))] border border-[hsl(var(--border))] shadow-2xl p-1 animate-fadeIn">
           {items.map((it) => (
-            <button key={it.label} role="menuitem" onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick(); }} className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left hover:bg-black/5 dark:hover:bg-white/5 ${it.danger ? 'text-rose-500' : ''}`}><it.icon className="w-4 h-4" /> {it.label}</button>
+            <button key={it.label} role="menuitem" onClick={(e) => { e.stopPropagation(); close(); it.onClick(); }} className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left hover:bg-black/5 dark:hover:bg-white/5 ${it.danger ? 'text-rose-500' : ''}`}><it.icon className="w-4 h-4" /> {it.label}</button>
           ))}
-        </div>
-      )}
+        </div>, document.body)}
     </div>
   );
 }

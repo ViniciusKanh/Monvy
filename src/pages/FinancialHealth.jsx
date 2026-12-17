@@ -8,7 +8,7 @@ import { useCountUp } from '../components/Animated.jsx';
 import { HeroTitle, Panel, DeltaChip, GlowButton } from '../components/kit.jsx';
 import { HeartArt } from '../components/art/PageArt.jsx';
 import { formatCurrency, monthKey } from '../lib/utils.js';
-import { lastMonths, monthlySeries, monthTotals, healthScore, combineExpenses, categoryTrends, behaviorProfile, detectSubscriptions, recommendations } from '../lib/analytics.js';
+import { lastMonths, monthlySeries, monthTotals, healthScore, combineExpenses, analysisTransactions, categoryTrends, behaviorProfile, detectSubscriptions, recommendations } from '../lib/analytics.js';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { HeartPulse, Wallet, PiggyBank, AlertTriangle, CheckCircle2, Sparkles, Cpu, Brain, Layers, PieChart as PieIcon, BarChart3, CreditCard as CardIcon, TrendingUp, History, Coins, Database, XCircle } from 'lucide-react';
 
@@ -27,7 +27,7 @@ export default function FinancialHealth() {
 
   const months = useMemo(() => lastMonths(6), []);
   const totalBalance = accounts.reduce((s, a) => s + Number(a.current_balance || 0), 0);
-  const tx = useMemo(() => combineExpenses(transactions, cardTxs), [transactions, cardTxs]);
+  const tx = useMemo(() => analysisTransactions(transactions, cardTxs, categories).tx, [transactions, cardTxs, categories]);
   const series = useMemo(() => monthlySeries(tx, months), [tx, months]);
   const cur = useMemo(() => monthTotals(tx, monthKey(new Date())), [tx]);
   const h = useMemo(() => healthScore({ transactions: tx, months, totalBalance, categories, cards }), [tx, months, totalBalance, categories, cards]);

@@ -204,5 +204,21 @@ ok(anVazio.impostoTotal === 0, 'analise: sem dados = imposto 0');
   ok(nota.ops.length === 2 && nota.ops[0].fees === 7.5 && nota.ops[1].irrf === 0.13, 'docs: custos e IRRF da nota rateados por volume');
 }
 
+// 9. Base limpa das análises (Inteligência/Score): não infla a renda
+{
+  const { analysisTransactions, monthTotals } = await import('../src/lib/analytics.js');
+  const mk = new Date().toISOString().slice(0, 7); const d = `${mk}-01`;
+  const { tx: t, skipped } = analysisTransactions([
+    { type: 'income', amount: 5000, date: d, description: 'Salário' }, { type: 'income', amount: 2000, date: d, description: 'Resgate CDB' },
+    { type: 'income', amount: 300, date: d, description: 'Estorno compra' }, { type: 'income', amount: 5000, date: '2099-01-01', description: 'Salário' },
+    { type: 'transfer', amount: 1000, date: d }, { type: 'expense', amount: 1500, date: d, description: 'Pagamento fatura', category_id: 'cc' },
+    { type: 'expense', amount: 800, date: d, description: 'Aluguel' },
+  ], [{ id: 1, amount: 1500, date: d, competence_month: mk }], [{ id: 'cc', name: 'Cartão de Crédito' }]);
+  const m = monthTotals(t, mk);
+  ok(m.inc === 5000, 'análise: resgate, estorno, transferência e futuro não viram renda');
+  ok(m.exp === 2000, 'análise: fatura não duplica as compras do cartão e estorno abate gasto');
+  ok(skipped.futuros === 1 && skipped.faturas === 1, 'análise: informa o que foi desconsiderado');
+}
+
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);
